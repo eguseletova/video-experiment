@@ -345,4 +345,15 @@ page_sequence = [
     AdditionalVideoMPL,
 ]
 
+
+# Preview mode (session config preview_pages=True): only the job posting, the
+# candidate profile and the three video pages, for showing to coauthors.
+def _not_preview(player):
+    return not player.session.config.get('preview_pages', False)
+
+
+for _P in [VideoInstructions, Comprehension, VideoName,
+           HireBeliefs, HireRanking, ChooseVideo, AdditionalVideoMPL]:
+    _P.is_displayed = staticmethod(_not_preview)
+
 walkthrough.apply(page_sequence)

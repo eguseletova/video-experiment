@@ -75,6 +75,30 @@ SESSION_CONFIGS = [
         prompt_set='goals',
         walkthrough=True,
     ),
+    # Preview: job posting + candidate profile + the three video pages only
+    # (no upload to Box), for showing the profile and prompts to coauthors.
+    dict(
+        COMMON,
+        name='preview_profile_and_videos',
+        display_name='PREVIEW: candidate profile + video pages — Version 1: CV prompts',
+        app_sequence=['stage2'],
+        num_demo_participants=1,
+        prompt_set='cv',
+        walkthrough=True,
+        video_upload=False,
+        preview_pages=True,
+    ),
+    dict(
+        COMMON,
+        name='preview_profile_and_videos_goals',
+        display_name='PREVIEW: candidate profile + video pages — Version 2: goal prompts',
+        app_sequence=['stage2'],
+        num_demo_participants=1,
+        prompt_set='goals',
+        walkthrough=True,
+        video_upload=False,
+        preview_pages=True,
+    ),
 ]
 
 SESSION_CONFIG_DEFAULTS = dict(
