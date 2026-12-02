@@ -2,7 +2,7 @@
 {{ block title }}{{ endblock }}
 {{ block content }}
 <div class="q-block" style="line-height:1.5;">
-  <p>You have now recorded all three videos. Please answer the following questions about each of them.</p>
+  <p>You have now recorded all {{ n_word }} videos. Please answer the following questions about each of them.</p>
 </div>
 
 {{ for v in videos }}
@@ -20,7 +20,7 @@
   <div class="field-error slider-error" style="display:none;">Please answer this question.</div>
 </div>
 {{ endfor }}
-{{ formfield_errors 'hire_belief_a' }}{{ formfield_errors 'hire_belief_b' }}{{ formfield_errors 'hire_belief_c' }}
+{{ formfield_errors 'hire_belief_a' }}{{ formfield_errors 'hire_belief_b' }}
 
 <div class="nav-row"><button id="NextButton" type="submit">&rarr;</button></div>
 {{ endblock }}

@@ -1,4 +1,5 @@
 from otree.api import *
+import random
 import walkthrough
 import video_upload
 
@@ -36,6 +37,16 @@ class C(BaseConstants):
             'c': 'Your goal is to be hired.',
         },
     }
+    # Treatment version (prompt_set 'access'): two videos, one per information
+    # environment, in random order; same goal (be hired).
+    ACCESS_PROMPTS = {
+        'video_first': 'Your goal is to be hired by the employer. Record a video of up to one minute. '
+                       'Remember that the employer will watch your video first, and will then decide '
+                       'whether to look at your profile.',
+        'resume_access': 'Your goal is to be hired by the employer. Record a video of up to one minute. '
+                         'Remember that the employer already has access to your profile and will watch '
+                         'your video alongside it.',
+    }
     # MPL: price (USD) of sending one additional video, one row per price
     MPL_PRICES = [0.00, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00]
     # Comprehension check: (field, question, choices, correct)
@@ -60,6 +71,10 @@ class Subsession(BaseSubsession):
 def creating_session(subsession: Subsession):
     for p in subsession.get_players():
         p.prompt_set = subsession.session.config.get('prompt_set', 'cv')
+        if p.prompt_set == 'access':
+            order = ['video_first', 'resume_access']
+            random.shuffle(order)
+            p.access_order = ','.join(order)  # environment of Video A, Video B
 
 
 class Group(BaseGroup):
@@ -104,6 +119,9 @@ class Player(BasePlayer):
     comp_failed_attempts = models.IntegerField(initial=0)
 
     # Name or alias used in the videos
+    # treatment version: environment of Video A and Video B (video_first / resume_access)
+    access_order = models.StringField(blank=True)
+
     video_name = models.StringField(
         label='Please enter the name or alias you would like to use in your videos.'
     )
@@ -169,13 +187,30 @@ def mpl_extra_video_choices(player: Player):
     return [[l, f'Video {l.upper()}'] for l in LETTERS if l != player.field_maybe_none('video_sent')]
 
 
+def is_access(player):
+    return player.session.config.get('prompt_set', 'cv') == 'access'
+
+
+def letters(player):
+    return ['a', 'b'] if is_access(player) else LETTERS
+
+
 def prompts(player):
+    if is_access(player):
+        order = (player.field_maybe_none('access_order') or 'video_first,resume_access').split(',')
+        return {l: C.ACCESS_PROMPTS[env] for l, env in zip(['a', 'b'], order)}
     return C.PROMPT_SETS[player.session.config.get('prompt_set', 'cv')]
 
 
 def video_list(player):
     pr = prompts(player)
-    return [dict(letter=l, upper=l.upper(), prompt=pr[l], n=i + 1) for i, l in enumerate(LETTERS)]
+    return [dict(letter=l, upper=l.upper(), prompt=pr[l], n=i + 1) for i, l in enumerate(letters(player))]
+
+
+def count_vars(player):
+    n = len(letters(player))
+    return dict(n_videos=n, n_word='two' if n == 2 else 'three',
+                video_names='Video A and Video B' if n == 2 else 'Video A, Video B, and Video C')
 
 
 def length_text(seconds):
@@ -195,7 +230,9 @@ class ResumeInfo(Page):
 
 
 class VideoInstructions(Page):
-    pass
+    @staticmethod
+    def vars_for_template(player):
+        return count_vars(player)
 
 
 class Comprehension(Page):
@@ -204,11 +241,13 @@ class Comprehension(Page):
 
     @staticmethod
     def vars_for_template(player: Player):
-        return dict(questions=[dict(field=c[0], text=c[1]) for c in C.COMPREHENSION])
+        return dict(questions=[dict(field=c[0], text=c[1]) for c in C.COMPREHENSION], **count_vars(player))
 
     @staticmethod
     def error_message(player: Player, values):
-        wrong = [f for f, _, _, correct in C.COMPREHENSION if values[f] != correct]
+        correct_for = {f: (len(letters(player)) if f == 'comp_1' else correct)
+                       for f, _, _, correct in C.COMPREHENSION}
+        wrong = [f for f in correct_for if values[f] != correct_for[f]]
         if wrong:
             player.comp_failed_attempts += 1
             return (
@@ -238,6 +277,7 @@ class VideoPage(Page):
             letter=cls.letter,
             upper=cls.letter.upper(),
             number=LETTERS.index(cls.letter) + 1,
+            n_videos=len(letters(player)),
             prompt=prompts(player)[cls.letter],
             max_seconds=C.VIDEO_MAX_SECONDS,
             max_length=length_text(C.VIDEO_MAX_SECONDS),
@@ -263,32 +303,43 @@ class VideoB(VideoPage):
 class VideoC(VideoPage):
     letter = 'c'
 
+    @staticmethod
+    def is_displayed(player):
+        return 'c' in letters(player)
+
 
 class HireBeliefs(Page):
     """After all three videos: hiring likelihood if the recruiter only saw that video."""
 
     form_model = 'player'
-    form_fields = ['hire_belief_a', 'hire_belief_b', 'hire_belief_c']
+
+    @staticmethod
+    def get_form_fields(player):
+        return [f'hire_belief_{l}' for l in letters(player)]
 
     @staticmethod
     def vars_for_template(player: Player):
-        return dict(videos=video_list(player))
+        return dict(videos=video_list(player), **count_vars(player))
 
 
 class HireRanking(Page):
     """Rank the three videos (if the recruiter only saw one)."""
 
     form_model = 'player'
-    form_fields = ['rank_a', 'rank_b', 'rank_c']
+
+    @staticmethod
+    def get_form_fields(player):
+        return [f'rank_{l}' for l in letters(player)]
 
     @staticmethod
     def vars_for_template(player: Player):
-        return dict(videos=video_list(player))
+        return dict(videos=video_list(player), **count_vars(player))
 
     @staticmethod
     def error_message(player: Player, values):
-        if sorted(values[f] for f in ['rank_a', 'rank_b', 'rank_c']) != [1, 2, 3]:
-            return 'Please give each video a different rank (1, 2 and 3).'
+        n = len(letters(player))
+        if sorted(values[f'rank_{l}'] for l in letters(player)) != list(range(1, n + 1)):
+            return 'Please give each video a different rank.'
 
 
 class ChooseVideo(Page):
@@ -352,8 +403,17 @@ def _not_preview(player):
     return not player.session.config.get('preview_pages', False)
 
 
-for _P in [VideoInstructions, Comprehension, VideoName,
-           HireBeliefs, HireRanking, ChooseVideo, AdditionalVideoMPL]:
+for _P in [VideoInstructions, Comprehension, VideoName, HireBeliefs, HireRanking]:
     _P.is_displayed = staticmethod(_not_preview)
+
+
+# The treatment version's pilot is about video content: no send-one-video
+# choice and no willingness-to-pay list.
+def _not_preview_not_access(player):
+    return _not_preview(player) and not is_access(player)
+
+
+for _P in [ChooseVideo, AdditionalVideoMPL]:
+    _P.is_displayed = staticmethod(_not_preview_not_access)
 
 walkthrough.apply(page_sequence)

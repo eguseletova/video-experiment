@@ -15,7 +15,7 @@
 
 <div class="q-block" style="line-height:1.5;">
   <p>Suppose the Recruiter could only see <strong>one</strong> of your videos.</p>
-  <p>Please rank your three videos from <strong>most</strong> likely to <strong>least</strong> likely to get you hired. Click the videos in order: first click the video most likely to get you hired, then the second, then the third.</p>
+  <p>Please rank your {{ n_word }} videos from <strong>most</strong> likely to <strong>least</strong> likely to get you hired. Click the videos in order: first click the video most likely to get you hired, then the next.</p>
 
   <div class="rank-list" id="rankList">
     {{ for v in videos }}
@@ -27,7 +27,7 @@
     {{ endfor }}
   </div>
   <p style="margin-top:10px;"><a href="#" id="rankReset" style="font-size:15px;">Start over</a></p>
-  <div class="field-error" id="rankError" style="display:none;">Please rank all three videos.</div>
+  <div class="field-error" id="rankError" style="display:none;">Please rank all {{ n_word }} videos.</div>
   {{ formfield_errors 'rank_a' }}
 </div>
 

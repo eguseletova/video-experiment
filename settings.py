@@ -75,6 +75,32 @@ SESSION_CONFIGS = [
         prompt_set='goals',
         walkthrough=True,
     ),
+    dict(
+        COMMON,
+        name='video_experiment_access',
+        display_name='Video Experiment — Version 3: TREATMENT (video-first vs. profile access, 2 videos)',
+        num_demo_participants=1,
+        prompt_set='access',
+    ),
+    dict(
+        COMMON,
+        name='video_experiment_access_walkthrough',
+        display_name='WALK-THROUGH (no answers required) — Version 3: treatment',
+        num_demo_participants=1,
+        prompt_set='access',
+        walkthrough=True,
+    ),
+    dict(
+        COMMON,
+        name='preview_profile_and_videos_access',
+        display_name='PREVIEW: candidate profile + video pages — Version 3: treatment',
+        app_sequence=['stage2'],
+        num_demo_participants=1,
+        prompt_set='access',
+        walkthrough=True,
+        video_upload=False,
+        preview_pages=True,
+    ),
     # Preview: job posting + candidate profile + the three video pages only
     # (no upload to Box), for showing the profile and prompts to coauthors.
     dict(
@@ -116,6 +142,7 @@ SESSION_FIELDS = []
 ROOMS = [
     dict(name='video_experiment', display_name='Video Experiment — Version 1 (Prolific)'),
     dict(name='video_experiment_goals', display_name='Video Experiment — Version 2 (Prolific)'),
+    dict(name='video_experiment_access', display_name='Video Experiment — Version 3: treatment (Prolific)'),
 ]
 
 LANGUAGE_CODE = 'en'
