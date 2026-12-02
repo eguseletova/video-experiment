@@ -1,18 +1,17 @@
-{# Mock candidate profile (illustrative values). Shared by ResumeInfo.html and VideoRecord.html: edit here only. #}
+{# The participant's own profile (their Stage 1 scores). Shared by ResumeInfo.html and VideoRecord.html. #}
 <div class="mock-cv">
   <div class="mock-cv-head">
     <div>
-      <div class="mock-cv-name">Candidate #4821</div>
+      <div class="mock-cv-name">Candidate #{{ cv_id }}</div>
       <div class="mock-cv-sub">Applying for: Research Assistant</div>
     </div>
-    <div class="mock-cv-tag">Example profile</div>
   </div>
 
   <div class="mock-cv-section">Screening task results</div>
   <table class="mock-cv-table">
-    <tr><td>Quantitative Analysis <span class="mock-cv-weight">(75% of the role)</span></td><td><strong>72</strong> / 100</td></tr>
-    <tr><td>Research Communication <span class="mock-cv-weight">(20% of the role)</span></td><td><strong>7</strong> / 10</td></tr>
-    <tr><td>Attention to Detail <span class="mock-cv-weight">(5% of the role)</span></td><td><strong>8</strong> / 10</td></tr>
+    <tr><td>Quantitative Analysis <span class="mock-cv-weight">(75% of the role)</span></td><td><strong>{{ cv_quant }}</strong> / 100</td></tr>
+    <tr><td>Research Communication <span class="mock-cv-weight">(20% of the role)</span></td><td>scored after the study</td></tr>
+    <tr><td>Attention to Detail <span class="mock-cv-weight">(5% of the role)</span></td><td><strong>{{ cv_error }}</strong> / 10</td></tr>
   </table>
 </div>
 <style>

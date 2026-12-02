@@ -3,9 +3,9 @@
 {{ block content }}
 <div class="q-block">
 <div style="max-width:900px; margin:0 auto; line-height:1.5;">
-<div style="text-align:center; margin-bottom:22px; font-weight:600; letter-spacing:0.3px;"><u>Video {{ upper }} ({{ number }} of {{ n_videos }})</u></div>
+<div style="text-align:center; margin-bottom:22px; font-weight:600; letter-spacing:0.3px;"><u>{{ if n_videos == 1 }}Your Video{{ else }}Video {{ upper }} ({{ number }} of {{ n_videos }}){{ endif }}</u></div>
 
-<p style="margin-bottom:6px;">Prompt for Video {{ upper }}:</p>
+<p style="margin-bottom:6px;">{{ if n_videos == 1 }}Prompt:{{ else }}Prompt for Video {{ upper }}:{{ endif }}</p>
 <p style="font-size:21px; margin-bottom:18px;">{{ prompt }}</p>
 {{ if video_name }}<p style="font-size:15px; color:#555; margin-bottom:18px;">Your chosen name or alias: {{ video_name }}</p>{{ endif }}
 
@@ -24,7 +24,7 @@
 </div>
 </details>
 
-<details style="margin-bottom:20px;"><summary style="cursor:pointer; font-weight:600; padding:10px; background:#f5f9ff; border:1px solid #d6e4ff; border-radius:6px;"> View Example Candidate Profile </summary>
+<details style="margin-bottom:20px;"><summary style="cursor:pointer; font-weight:600; padding:10px; background:#f5f9ff; border:1px solid #d6e4ff; border-radius:6px;"> View Your Profile </summary>
 <div style="border:1px solid #e0e0e0; border-top:none; padding:4px 16px; border-radius:0 0 6px 6px;">
 {{ include "stage2/MockCV.html" }}
 </div>

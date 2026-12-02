@@ -37,8 +37,10 @@ class C(BaseConstants):
             'c': 'Your goal is to be hired.',
         },
     }
-    # Treatment version (prompt_set 'access'): two videos, one per information
-    # environment, in random order; same goal (be hired).
+    # Treatment version (prompt_set 'access'), between subjects: each participant
+    # records ONE video, randomly told either that the employer sees the video
+    # first or that the employer already has their profile. Same goal (be hired).
+    # Session config 'access_treatment' can fix the condition (used by previews).
     ACCESS_PROMPTS = {
         'video_first': 'Your goal is to be hired by the employer. Record a video of up to one minute. '
                        'Remember that the employer will watch your video first, and will then decide '
@@ -72,9 +74,8 @@ def creating_session(subsession: Subsession):
     for p in subsession.get_players():
         p.prompt_set = subsession.session.config.get('prompt_set', 'cv')
         if p.prompt_set == 'access':
-            order = ['video_first', 'resume_access']
-            random.shuffle(order)
-            p.access_order = ','.join(order)  # environment of Video A, Video B
+            p.access_treatment = (subsession.session.config.get('access_treatment')
+                                  or random.choice(['video_first', 'resume_access']))
 
 
 class Group(BaseGroup):
@@ -119,8 +120,8 @@ class Player(BasePlayer):
     comp_failed_attempts = models.IntegerField(initial=0)
 
     # Name or alias used in the videos
-    # treatment version: environment of Video A and Video B (video_first / resume_access)
-    access_order = models.StringField(blank=True)
+    # treatment version: condition (video_first / resume_access)
+    access_treatment = models.StringField(blank=True)
 
     video_name = models.StringField(
         label='Please enter the name or alias you would like to use in your videos.'
@@ -192,13 +193,12 @@ def is_access(player):
 
 
 def letters(player):
-    return ['a', 'b'] if is_access(player) else LETTERS
+    return ['a'] if is_access(player) else LETTERS
 
 
 def prompts(player):
     if is_access(player):
-        order = (player.field_maybe_none('access_order') or 'video_first,resume_access').split(',')
-        return {l: C.ACCESS_PROMPTS[env] for l, env in zip(['a', 'b'], order)}
+        return {'a': C.ACCESS_PROMPTS[player.field_maybe_none('access_treatment') or 'video_first']}
     return C.PROMPT_SETS[player.session.config.get('prompt_set', 'cv')]
 
 
@@ -207,10 +207,19 @@ def video_list(player):
     return [dict(letter=l, upper=l.upper(), prompt=pr[l], n=i + 1) for i, l in enumerate(letters(player))]
 
 
+def profile_vars(player):
+    pv = player.participant.vars
+    return dict(
+        cv_id=player.participant.vars.get('workerid') or player.participant.id_in_session,
+        cv_quant=pv.get('quant_pct', 72),
+        cv_error=pv.get('error_score', 8),
+    )
+
+
 def count_vars(player):
     n = len(letters(player))
-    return dict(n_videos=n, n_word='two' if n == 2 else 'three',
-                video_names='Video A and Video B' if n == 2 else 'Video A, Video B, and Video C')
+    return dict(n_videos=n, n_word={1: 'one', 2: 'two'}.get(n, 'three'),
+                video_names={1: 'Video A', 2: 'Video A and Video B'}.get(n, 'Video A, Video B, and Video C'))
 
 
 def length_text(seconds):
@@ -226,7 +235,9 @@ class JobPosting(Page):
 
 
 class ResumeInfo(Page):
-    pass
+    @staticmethod
+    def vars_for_template(player):
+        return profile_vars(player)
 
 
 class VideoInstructions(Page):
@@ -285,6 +296,7 @@ class VideoPage(Page):
             max_rerecords=C.VIDEO_MAX_TAKES - 1,
             video_name=player.field_maybe_none('video_name') or '',
             upload=bool(player.session.config.get('video_upload', True)),
+            **profile_vars(player),
         )
 
     @staticmethod
@@ -298,6 +310,10 @@ class VideoA(VideoPage):
 
 class VideoB(VideoPage):
     letter = 'b'
+
+    @staticmethod
+    def is_displayed(player):
+        return 'b' in letters(player)
 
 
 class VideoC(VideoPage):
@@ -403,7 +419,7 @@ def _not_preview(player):
     return not player.session.config.get('preview_pages', False)
 
 
-for _P in [VideoInstructions, Comprehension, VideoName, HireBeliefs, HireRanking]:
+for _P in [VideoInstructions, Comprehension, VideoName, HireBeliefs]:
     _P.is_displayed = staticmethod(_not_preview)
 
 
@@ -413,7 +429,7 @@ def _not_preview_not_access(player):
     return _not_preview(player) and not is_access(player)
 
 
-for _P in [ChooseVideo, AdditionalVideoMPL]:
+for _P in [HireRanking, ChooseVideo, AdditionalVideoMPL]:
     _P.is_displayed = staticmethod(_not_preview_not_access)
 
 walkthrough.apply(page_sequence)

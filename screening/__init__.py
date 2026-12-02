@@ -283,6 +283,7 @@ class OptRound(Page):
         if r == 3:
             scores = [player.field_maybe_none(f'opt{i}_score') for i in (1, 2, 3)]
             player.quant_score = round(sum(s or 0 for s in scores) / 3, 4)
+            player.participant.quant_pct = round(player.quant_score * 100)
             player.quant_focus_lost = sum(player.field_maybe_none(f'opt{i}_focus_lost') or 0 for i in (1, 2, 3))
             player.quant_copy_paste = sum(player.field_maybe_none(f'opt{i}_copy_paste') or 0 for i in (1, 2, 3))
 
@@ -359,6 +360,7 @@ class ErrorTask(Page):
         player.error_score = sum(
             1 for t in ERROR_TABLES if _parse_int(player.field_maybe_none(t['key'])) == t['correct']
         )
+        player.participant.error_score = player.error_score
 
 
 class ErrorBeliefs(BeliefsPage):

@@ -78,7 +78,7 @@ SESSION_CONFIGS = [
     dict(
         COMMON,
         name='video_experiment_access',
-        display_name='Video Experiment — Version 3: TREATMENT (video-first vs. profile access, 2 videos)',
+        display_name='Video Experiment — Version 3: TREATMENT (1 video; random condition: video first vs. profile first)',
         num_demo_participants=1,
         prompt_set='access',
     ),
@@ -92,11 +92,24 @@ SESSION_CONFIGS = [
     ),
     dict(
         COMMON,
-        name='preview_profile_and_videos_access',
-        display_name='PREVIEW: candidate profile + video pages — Version 3: treatment',
+        name='preview_profile_and_video_video_first',
+        display_name='PREVIEW: profile + video page — Version 3 treatment, condition VIDEO FIRST',
         app_sequence=['stage2'],
         num_demo_participants=1,
         prompt_set='access',
+        access_treatment='video_first',
+        walkthrough=True,
+        video_upload=False,
+        preview_pages=True,
+    ),
+    dict(
+        COMMON,
+        name='preview_profile_and_video_profile_first',
+        display_name='PREVIEW: profile + video page — Version 3 treatment, condition PROFILE FIRST',
+        app_sequence=['stage2'],
+        num_demo_participants=1,
+        prompt_set='access',
+        access_treatment='resume_access',
         walkthrough=True,
         video_upload=False,
         preview_pages=True,
@@ -134,6 +147,8 @@ SESSION_CONFIG_DEFAULTS = dict(
 PARTICIPANT_FIELDS = [
     'workerid',         # Qualtrics embedded data "workerid" (random ID 10000-10322)
     'attention_fails',  # number of failed attention checks
+    'quant_pct',        # Quantitative Analysis score 0-100 (shown on the participant's profile)
+    'error_score',      # Attention to Detail score 0-10 (shown on the participant's profile)
 ]
 SESSION_FIELDS = []
 
