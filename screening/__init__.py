@@ -7,8 +7,10 @@ from . import optimization as opt
 doc = """
 Stage 1: Screening (Qualtrics group "Screening Tasks").
 Quantitative Analysis = Optimization task of Weidmann & Deming (practice + 3
-untimed rounds, see optimization.py) -> beliefs, Error Detection (2 min) ->
+rounds, see optimization.py) -> beliefs, Error Detection (2 min) ->
 beliefs, Research Communication (3 min) -> beliefs, End of Stage 1.
+Session config 'stage1_tasks' picks the tasks (e.g. ['quant'] or
+['quant', 'error', 'comm']); the pages of the other tasks are skipped.
 Error Detection table order is randomized (Qualtrics "RandomizeAll").
 """
 
@@ -89,6 +91,9 @@ class Player(BasePlayer):
     opt1_focus_lost = models.IntegerField(blank=True)
     opt2_focus_lost = models.IntegerField(blank=True)
     opt3_focus_lost = models.IntegerField(blank=True)
+    opt1_timed_out = models.BooleanField(blank=True)
+    opt2_timed_out = models.BooleanField(blank=True)
+    opt3_timed_out = models.BooleanField(blank=True)
     opt1_copy_paste = models.IntegerField(blank=True)
     opt2_copy_paste = models.IntegerField(blank=True)
     opt3_copy_paste = models.IntegerField(blank=True)
@@ -161,6 +166,21 @@ class Player(BasePlayer):
 
 
 # ---------- helpers ----------
+TASK_NAMES = {'quant': 'Quantitative Analysis Task', 'error': 'Error Detection Task',
+              'comm': 'Research Communication Task'}
+
+
+def tasks(player):
+    return player.session.config.get('stage1_tasks', ['quant', 'error', 'comm'])
+
+
+def task_vars(player):
+    t = tasks(player)
+    return dict(n_tasks=len(t), has_quant='quant' in t, has_error='error' in t, has_comm='comm' in t,
+                round_seconds=opt.round_seconds(player) or 0,
+                round_words=opt.time_words(opt.round_seconds(player)))
+
+
 def _parse_int(s):
     try:
         return int(str(s).strip())
@@ -170,7 +190,9 @@ def _parse_int(s):
 
 # ---------- PAGES ----------
 class Stage1Instructions(Page):
-    pass
+    @staticmethod
+    def vars_for_template(player):
+        return task_vars(player)
 
 
 class QuantInstructions(Page):
@@ -183,8 +205,9 @@ class QuantInstructions(Page):
         return dict(
             curve=json.dumps(opt.practice_curve()),
             practice=True,
-            max_guesses=opt.MAX_GUESSES,
+            max_guesses=opt.max_guesses(player),
             rounds=len(opt.ROUND_FUNCTIONS),
+            **task_vars(player),
         )
 
     @staticmethod
@@ -219,6 +242,10 @@ class OptRound(Page):
     template_name = 'screening/OptRound.html'
     round = 1
 
+    @staticmethod
+    def get_timeout_seconds(player):
+        return opt.round_seconds(player)
+
     @classmethod
     def get_form_fields(cls, player):
         return [f'opt{cls.round}_focus_lost', f'opt{cls.round}_copy_paste']
@@ -234,38 +261,12 @@ class OptRound(Page):
     @classmethod
     def vars_for_template(cls, player):
         cls._fn(player)
-        guesses = json.loads(player.field_maybe_none(f'opt{cls.round}_guesses') or '[]')
-        return dict(
-            round=cls.round,
-            max_guesses=opt.MAX_GUESSES,
-            practice=False,
-            prior=json.dumps(guesses),
-            has_final=player.field_maybe_none(f'opt{cls.round}_final') is not None,
-        )
+        return dict(heading=f'Quantitative Analysis Task: Round {cls.round} of 3',
+                    **opt.round_vars(player, f'opt{cls.round}'))
 
     @classmethod
     def live_method(cls, player, data):
-        r = cls.round
-        fn = cls._fn(player)
-        pid = player.id_in_group
-        guesses = json.loads(player.field_maybe_none(f'opt{r}_guesses') or '[]')
-        if player.field_maybe_none(f'opt{r}_final') is not None:
-            return {pid: dict(type='done')}
-        try:
-            x = float(data.get('guess'))
-        except (TypeError, ValueError):
-            return {pid: dict(type='error')}
-        if not (opt.X_MIN <= x <= opt.X_MAX):
-            return {pid: dict(type='error')}
-        if data.get('type') == 'guess' and len(guesses) < opt.MAX_GUESSES:
-            y = opt.value(fn, x)
-            guesses.append([x, y])
-            setattr(player, f'opt{r}_guesses', json.dumps(guesses))
-            return {pid: dict(type='result', guess=x, result=y, n=len(guesses))}
-        if data.get('type') == 'final' and len(guesses) >= opt.MAX_GUESSES:
-            setattr(player, f'opt{r}_final', x)
-            return {pid: dict(type='final_saved')}
-        return {pid: dict(type='error')}
+        return opt.round_live(player, f'opt{cls.round}', cls._fn(player), data)
 
     @classmethod
     def error_message(cls, player, values):
@@ -275,11 +276,7 @@ class OptRound(Page):
     @classmethod
     def before_next_page(cls, player, timeout_happened):
         r = cls.round
-        fn = cls._fn(player)
-        final = player.field_maybe_none(f'opt{r}_final')
-        if final is not None:
-            setattr(player, f'opt{r}_final_value', opt.value(fn, final))
-            setattr(player, f'opt{r}_score', round(opt.score(fn, final), 4))
+        opt.round_finish(player, f'opt{r}', cls._fn(player), timeout_happened)
         if r == 3:
             scores = [player.field_maybe_none(f'opt{i}_score') for i in (1, 2, 3)]
             player.quant_score = round(sum(s or 0 for s in scores) / 3, 4)
@@ -448,5 +445,15 @@ page_sequence = [
     AttentionFailed,
     EndStage1,
 ]
+
+# Tasks not in session config 'stage1_tasks' are skipped.
+def _only_if(task):
+    return staticmethod(lambda player: task in tasks(player))
+
+
+for _P in [ErrorInstructions, ErrorTask, ErrorBeliefs]:
+    _P.is_displayed = _only_if('error')
+for _P in [CommInstructions, CommTask, CommBeliefs]:
+    _P.is_displayed = _only_if('comm')
 
 walkthrough.apply(page_sequence)

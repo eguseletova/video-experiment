@@ -1,0 +1,9 @@
+{{ extends "global/Page.html" }}
+{{ block title }}{{ endblock }}
+{{ block content }}
+<div style="max-width:900px; margin:0 auto; line-height:1.5;">
+<p>You chose to {{ if chose_task }}<strong>complete another math task</strong> instead of sending your video{{ else }}<strong>send your video</strong> to the recruiter{{ endif }}.</p>
+{{ formfield 'choice_reason' }}
+</div>
+<div class="nav-row"><button id="NextButton" type="submit">&rarr;</button></div>
+{{ endblock }}

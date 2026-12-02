@@ -40,105 +40,75 @@ COMMON = dict(
     video_upload=True,
     # Walk-through mode: click through without answering (see walkthrough.py).
     walkthrough=False,
-    # Video prompt set: 'cv' (CV-based prompts) or 'goals' (goal prompts); see stage2.C.PROMPT_SETS
-    prompt_set='cv',
+    # Stage 1 tasks: any of 'quant' (math / Optimization), 'error' (Error Detection
+    # = accuracy), 'comm' (Research Communication). To bring a task back, add it here.
+    stage1_tasks=['quant'],
+    # Optimization task: guesses per round and time limit per round (None = untimed)
+    opt_max_guesses=10,
+    opt_round_seconds=60,
+    # Stage 2 design: 'fit' = current design (one "best fit" video, then the option
+    # to do another math task instead of sending it); 'cv' / 'goals' / 'access' =
+    # earlier versions (see OLD_SESSION_CONFIGS and stage2.C.PROMPT_SETS)
+    prompt_set='fit',
 )
 
 SESSION_CONFIGS = [
     dict(
         COMMON,
         name='video_experiment',
-        display_name='Video Experiment — Version 1: CV prompts',
+        display_name='Video Experiment',
         num_demo_participants=1,
-        prompt_set='cv',
-    ),
-    dict(
-        COMMON,
-        name='video_experiment_goals',
-        display_name='Video Experiment — Version 2: goal prompts (competent / likeable / hired)',
-        num_demo_participants=1,
-        prompt_set='goals',
     ),
     dict(
         COMMON,
         name='video_experiment_walkthrough',
-        display_name='WALK-THROUGH (no answers required) — Version 1: CV prompts',
+        display_name='WALK-THROUGH (no answers required) — Video Experiment',
         num_demo_participants=1,
-        prompt_set='cv',
         walkthrough=True,
     ),
+    # Stage 2 only: CV, video, extra-task offer and choice (no upload to Box)
     dict(
         COMMON,
-        name='video_experiment_goals_walkthrough',
-        display_name='WALK-THROUGH (no answers required) — Version 2: goal prompts',
-        num_demo_participants=1,
-        prompt_set='goals',
-        walkthrough=True,
-    ),
-    dict(
-        COMMON,
-        name='video_experiment_access',
-        display_name='Video Experiment — Version 3: TREATMENT (1 video; random condition: video first vs. profile first)',
-        num_demo_participants=1,
-        prompt_set='access',
-    ),
-    dict(
-        COMMON,
-        name='video_experiment_access_walkthrough',
-        display_name='WALK-THROUGH (no answers required) — Version 3: treatment',
-        num_demo_participants=1,
-        prompt_set='access',
-        walkthrough=True,
-    ),
-    dict(
-        COMMON,
-        name='preview_profile_and_video_video_first',
-        display_name='PREVIEW: profile + video page — Version 3 treatment, condition VIDEO FIRST',
+        name='preview_cv_video_choice',
+        display_name='PREVIEW: CV + video + extra-task choice (Stage 2 only)',
         app_sequence=['stage2'],
         num_demo_participants=1,
-        prompt_set='access',
-        access_treatment='video_first',
-        walkthrough=True,
-        video_upload=False,
-        preview_pages=True,
-    ),
-    dict(
-        COMMON,
-        name='preview_profile_and_video_profile_first',
-        display_name='PREVIEW: profile + video page — Version 3 treatment, condition PROFILE FIRST',
-        app_sequence=['stage2'],
-        num_demo_participants=1,
-        prompt_set='access',
-        access_treatment='resume_access',
-        walkthrough=True,
-        video_upload=False,
-        preview_pages=True,
-    ),
-    # Preview: job posting + candidate profile + the three video pages only
-    # (no upload to Box), for showing the profile and prompts to coauthors.
-    dict(
-        COMMON,
-        name='preview_profile_and_videos',
-        display_name='PREVIEW: candidate profile + video pages — Version 1: CV prompts',
-        app_sequence=['stage2'],
-        num_demo_participants=1,
-        prompt_set='cv',
-        walkthrough=True,
-        video_upload=False,
-        preview_pages=True,
-    ),
-    dict(
-        COMMON,
-        name='preview_profile_and_videos_goals',
-        display_name='PREVIEW: candidate profile + video pages — Version 2: goal prompts',
-        app_sequence=['stage2'],
-        num_demo_participants=1,
-        prompt_set='goals',
         walkthrough=True,
         video_upload=False,
         preview_pages=True,
     ),
 ]
+
+# ---------------------------------------------------------------------------
+# Earlier versions, hidden from the admin panel. To bring them back, set the
+# environment variable SHOW_OLD_VERSIONS=1 (locally or on Render) and restart.
+# They use the original settings: all three Stage 1 tasks, 15 untimed guesses.
+OLD = dict(COMMON, stage1_tasks=['quant', 'error', 'comm'], opt_max_guesses=15, opt_round_seconds=None,
+           num_demo_participants=1)
+PREVIEW = dict(app_sequence=['stage2'], walkthrough=True, video_upload=False, preview_pages=True)
+OLD_SESSION_CONFIGS = [
+    dict(OLD, name='old_v1_cv', display_name='OLD Version 1: CV prompts (3 videos)', prompt_set='cv'),
+    dict(OLD, name='old_v2_goals', display_name='OLD Version 2: goal prompts (3 videos)', prompt_set='goals'),
+    dict(OLD, name='old_v3_access', display_name='OLD Version 3: video first vs. profile first (1 video)',
+         prompt_set='access'),
+    dict(OLD, name='old_v1_cv_walkthrough', display_name='OLD WALK-THROUGH Version 1', prompt_set='cv',
+         walkthrough=True),
+    dict(OLD, name='old_v2_goals_walkthrough', display_name='OLD WALK-THROUGH Version 2', prompt_set='goals',
+         walkthrough=True),
+    dict(OLD, name='old_v3_access_walkthrough', display_name='OLD WALK-THROUGH Version 3', prompt_set='access',
+         walkthrough=True),
+    dict(OLD, **PREVIEW, name='old_preview_v3_video_first', display_name='OLD PREVIEW Version 3: video first',
+         prompt_set='access', access_treatment='video_first'),
+    dict(OLD, **PREVIEW, name='old_preview_v3_profile_first', display_name='OLD PREVIEW Version 3: profile first',
+         prompt_set='access', access_treatment='resume_access'),
+    dict(OLD, **PREVIEW, name='old_preview_v1_cv', display_name='OLD PREVIEW Version 1: CV prompts',
+         prompt_set='cv'),
+    dict(OLD, **PREVIEW, name='old_preview_v2_goals', display_name='OLD PREVIEW Version 2: goal prompts',
+         prompt_set='goals'),
+]
+SHOW_OLD_VERSIONS = environ.get('SHOW_OLD_VERSIONS') == '1'
+if SHOW_OLD_VERSIONS:
+    SESSION_CONFIGS += OLD_SESSION_CONFIGS
 
 SESSION_CONFIG_DEFAULTS = dict(
     real_world_currency_per_point=1.00, participation_fee=3.00, doc=""
@@ -154,11 +124,10 @@ SESSION_FIELDS = []
 
 # Prolific study URL for each version:
 # https://<server>/room/<room name>?participant_label={{%PROLIFIC_PID%}}
-ROOMS = [
-    dict(name='video_experiment', display_name='Video Experiment — Version 1 (Prolific)'),
-    dict(name='video_experiment_goals', display_name='Video Experiment — Version 2 (Prolific)'),
-    dict(name='video_experiment_access', display_name='Video Experiment — Version 3: treatment (Prolific)'),
-]
+ROOMS = [dict(name='video_experiment', display_name='Video Experiment (Prolific)')]
+if SHOW_OLD_VERSIONS:
+    ROOMS += [dict(name=f'old_{n}', display_name=f'OLD {n} (Prolific)')
+              for n in ['v1_cv', 'v2_goals', 'v3_access']]
 
 LANGUAGE_CODE = 'en'
 REAL_WORLD_CURRENCY_CODE = 'USD'

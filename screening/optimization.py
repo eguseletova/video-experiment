@@ -19,9 +19,13 @@ the page source.
 from math import sin, cos, exp
 
 X_MIN, X_MAX = 0, 300
-MAX_GUESSES = 15
+# Defaults; session config 'opt_max_guesses' / 'opt_round_seconds' override them
+# (the original: 15 guesses, untimed -> opt_max_guesses=15, opt_round_seconds=None).
+MAX_GUESSES = 10
+ROUND_SECONDS = 60
 ROUND_FUNCTIONS = ['a', 'b', 'c']   # their labels '1', '2', '3'
 PRACTICE_FUNCTION = 't1'            # their label 'a1'
+EXTRA_FUNCTION = 'd'                # Stage 2 optional extra math task (one more round)
 
 
 def _g(x, c, w):
@@ -56,7 +60,7 @@ def _stats(fn):
     return dict(ymax=ys[i], ymin=min(ys), xmax=xs[i])
 
 
-STATS = {fn: _stats(fn) for fn in ['t1'] + ROUND_FUNCTIONS}
+STATS = {fn: _stats(fn) for fn in ['t1'] + ROUND_FUNCTIONS + [EXTRA_FUNCTION]}
 
 
 def value(fn, x):
@@ -73,3 +77,83 @@ def practice_curve(n=150):
     """Points of the practice function for the example graph on the instructions page."""
     return [[round(X_MAX * i / n, 1), round(FUNCTIONS[PRACTICE_FUNCTION](X_MAX * i / n), 1)]
             for i in range(n + 1)]
+
+
+# ---------- one scored round, shared by Stage 1 (prefix 'opt1'..'opt3') and the
+# Stage 2 extra task (prefix 'extra'). Player fields used: <prefix>_guesses,
+# _final, _final_value, _score, _timed_out.
+import json as _json
+
+
+def max_guesses(player):
+    return player.session.config.get('opt_max_guesses', MAX_GUESSES)
+
+
+def round_seconds(player):
+    return player.session.config.get('opt_round_seconds', ROUND_SECONDS)
+
+
+def _get(player, prefix, name):
+    return player.field_maybe_none(f'{prefix}_{name}')
+
+
+def round_vars(player, prefix):
+    secs = round_seconds(player)
+    return dict(
+        prefix=prefix,
+        max_guesses=max_guesses(player),
+        practice=False,
+        prior=_json.dumps(_json.loads(_get(player, prefix, 'guesses') or '[]')),
+        has_final=_get(player, prefix, 'final') is not None,
+        timed=bool(secs),
+        time_text=f'{secs // 60}:{secs % 60:02d}' if secs else '',
+        time_words=time_words(secs),
+    )
+
+
+def time_words(secs):
+    if not secs:
+        return ''
+    if secs % 60:
+        return f'{secs} seconds'
+    return '1 minute' if secs == 60 else f'{secs // 60} minutes'
+
+
+def round_live(player, prefix, fn, data):
+    pid = player.id_in_group
+    guesses = _json.loads(_get(player, prefix, 'guesses') or '[]')
+    if _get(player, prefix, 'final') is not None:
+        return {pid: dict(type='done')}
+    try:
+        x = float(data.get('guess'))
+    except (TypeError, ValueError):
+        return {pid: dict(type='error')}
+    if not (X_MIN <= x <= X_MAX):
+        return {pid: dict(type='error')}
+    n = max_guesses(player)
+    if data.get('type') == 'guess' and len(guesses) < n:
+        y = value(fn, x)
+        guesses.append([x, y])
+        setattr(player, f'{prefix}_guesses', _json.dumps(guesses))
+        return {pid: dict(type='result', guess=x, result=y, n=len(guesses))}
+    if data.get('type') == 'final' and len(guesses) >= n:
+        setattr(player, f'{prefix}_final', x)
+        return {pid: dict(type='final_saved')}
+    return {pid: dict(type='error')}
+
+
+def round_finish(player, prefix, fn, timeout_happened):
+    """Score the round. If time ran out before a final answer, the last guess
+    counts as the final answer (score 0 if no guess was made)."""
+    setattr(player, f'{prefix}_timed_out', bool(timeout_happened))
+    final = _get(player, prefix, 'final')
+    if final is None and timeout_happened:
+        guesses = _json.loads(_get(player, prefix, 'guesses') or '[]')
+        if guesses:
+            final = guesses[-1][0]
+            setattr(player, f'{prefix}_final', final)
+    if final is None:
+        setattr(player, f'{prefix}_score', 0.0)
+        return
+    setattr(player, f'{prefix}_final_value', value(fn, final))
+    setattr(player, f'{prefix}_score', round(score(fn, final), 4))

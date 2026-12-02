@@ -1,0 +1,14 @@
+{{ extends "global/Page.html" }}
+{{ block title }}{{ endblock }}
+{{ block content }}
+<div style="max-width:900px; margin:0 auto; line-height:1.5;">
+<h2 style="margin: 0px 0px 16px; font-size: 24px; color: rgb(31, 59, 115); text-align: center;"><strong>Before Your Video Is Sent</strong></h2>
+<p>Thank you for recording your video.</p>
+<p>Instead of sending your video, you have the option of completing <strong>another math task</strong>. If you choose this option, your video will <strong>not</strong> be sent, and the recruiter will evaluate you <strong>based on your CV only</strong>.</p>
+<p>If you complete the second math task, you will earn <strong>another badge on your CV</strong>. This is what your CV would look like:</p>
+{{ include "stage2/BadgeCV.html" }}
+<p>On the next page, you will choose whether to send your video or to complete another math task.</p>
+</div>
+<div class="nav-row"><button id="NextButton" type="submit">&rarr;</button></div>
+{{ endblock }}
+{{ block scripts }}<script>enforceMinSeconds(5);</script>{{ endblock }}

@@ -1,6 +1,6 @@
 # Video Experiment (oTree)
 
-An oTree survey: screening tasks, three short self-introduction videos recorded with automatic background blur (Chrome), belief elicitation, and post-survey questionnaires.
+An oTree survey: a screening task, a short self-introduction video recorded with automatic background blur (Chrome), a choice between sending the video and doing another task, and post-survey questionnaires.
 
 ## Run locally
 
@@ -9,7 +9,7 @@ pip install -r requirements.txt
 otree devserver
 ```
 
-Open http://localhost:8000/demo and use Google Chrome. The walk-through sessions let you click through without answering.
+Open http://localhost:8000/demo and use Google Chrome. The walk-through sessions let you click through without answering. Earlier versions of the study are hidden; set `SHOW_OLD_VERSIONS=1` to show them.
 
 ## Configuration
 

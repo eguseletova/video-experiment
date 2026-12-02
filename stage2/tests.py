@@ -8,6 +8,9 @@ class PlayerBot(Bot):
         yield Submission(ResumeInfo, check_html=False)
         yield Submission(VideoInstructions, check_html=False)
         correct = {f: c for f, _, _, c in C.COMPREHENSION}
+        if is_fit(self.player):
+            yield from self.play_fit(correct)
+            return
         yield SubmissionMustFail(Comprehension, {**correct, 'comp_2': 1})
         yield Comprehension, correct
         expect(self.player.comp_failed_attempts, 1)
@@ -32,12 +35,29 @@ class PlayerBot(Bot):
         yield AdditionalVideoMPL, {**good, 'mpl_extra_video': 'a'}
         expect(self.player.mpl_max_wtp, 0.30)
 
+    def play_fit(self, correct):
+        yield Comprehension, {**correct, 'comp_1': 1}
+        yield VideoName, dict(video_name='Alex')
+        expect(C.PROMPT_SETS['fit']['a'], 'in', self.html)
+        yield VideoA, dict(video_a_recorded=True, video_a_seconds=31.5, video_a_takes=1)
+        expect('Second Math Task', 'in', self.html)
+        yield Submission(ExtraTaskOffer, check_html=False)
+        yield SendChoice, dict(send_choice='task')
+        yield Submission(ExtraTaskIntro, check_html=False)
+        yield Submission(ExtraTask, dict(extra_focus_lost=0, extra_copy_paste=0), check_html=False)
+        from otree.database import db
+        db.expire_all()
+        expect(self.player.extra_score, 1.0)
+        expect(self.player.extra_function, opt.EXTRA_FUNCTION)
+        expect('NEW!', 'in', self.html)
+        yield Submission(UpdatedCV, check_html=False)
+        expect('complete another math task', 'in', self.html)
+        yield ChoiceReason, dict(choice_reason='More badges.')
+
 
 def call_live_method(method, page_class, **kwargs):
     """Send a small fake video through the chunked upload on Video A."""
     import base64
-    if page_class.__name__ != 'VideoA':
-        return
     import asyncio
     raw_method = method
 
@@ -46,6 +66,17 @@ def call_live_method(method, page_class, **kwargs):
             async for r in raw_method(pid, payload):
                 return r
         return asyncio.new_event_loop().run_until_complete(first())
+
+    if page_class.__name__ == 'ExtraTask':
+        n = kwargs['group'].session.config.get('opt_max_guesses', opt.MAX_GUESSES)
+        for pid in [p.id_in_group for p in kwargs['group'].get_players()]:
+            for i in range(n):
+                expect(method(pid, dict(type='guess', guess=i * 25))[pid]['type'], 'result')
+            xmax = opt.STATS[opt.EXTRA_FUNCTION]['xmax']
+            expect(method(pid, dict(type='final', guess=xmax))[pid]['type'], 'final_saved')
+        return
+    if page_class.__name__ != 'VideoA':
+        return
 
     for pid in [p.id_in_group for p in kwargs['group'].get_players()]:
         data = b'fake-webm-' * 50000  # ~500 KB -> 2 chunks

@@ -1,8 +1,9 @@
 {{ extends "global/Page.html" }}
 {{ block title }}{{ endblock }}
 {{ block content }}
+{{ if timed }}<div id="fixedTimer">Time Remaining: <span id="timerValue">{{ time_text }}</span></div>{{ endif }}
 <div style="max-width:900px; margin:0 auto; line-height:1.5;">
-<h3 style="margin: 0px 0px 18px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>Quantitative Analysis Task: Round {{ round }} of 3</strong></h3>
+<h3 style="margin: 0px 0px 18px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>{{ heading }}</strong></h3>
 
 {{ include "screening/OptWidget.html" }}
 
@@ -12,6 +13,7 @@
     <p>The goal of this task is to try to find the number (between 0 and 300) that results in your computer returning the biggest possible value. You will have {{ max_guesses }} guesses. A guess can be any number between 0 and 300.</p>
     <p>After you enter your guess, the computer will give you back a number. There is a systematic relationship between the number you guess, and the number you receive, but the relationship may be difficult to understand. Usually, numbers that are close to each other will receive very similar outputs.</p>
     <p>After your {{ max_guesses }} guesses, you will be asked to enter the number that you believe gives the highest response. It is only this final answer that determines your score!</p>
+    {{ if timed }}<p>You have {{ time_words }} for this round. If time runs out before you enter your final answer, your last guess counts as your final answer.</p>{{ endif }}
   </div>
 </details>
 </div>
@@ -23,8 +25,8 @@
   </div>
 </div>
 
-<input type="hidden" name="opt{{ round }}_focus_lost" data-ac="focus_lost" value="0">
-<input type="hidden" name="opt{{ round }}_copy_paste" data-ac="copy_paste" value="0">
+<input type="hidden" name="{{ prefix }}_focus_lost" data-ac="focus_lost" value="0">
+<input type="hidden" name="{{ prefix }}_copy_paste" data-ac="copy_paste" value="0">
 <div class="nav-row"><button id="NextButton" type="submit" style="display:none;">&rarr;</button></div>
 {{ endblock }}
 {{ block scripts }}

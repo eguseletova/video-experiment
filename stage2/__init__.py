@@ -2,8 +2,15 @@ from otree.api import *
 import random
 import walkthrough
 import video_upload
+from screening import optimization as opt
 
 doc = """
+Current design (prompt_set 'fit'): CV with task badges + ONE video ("why you
+are the best fit"), then the option to do another math task instead of sending
+the video (recruiter then sees the CV only, with an extra badge), the choice,
+the extra task if chosen, and the reason for the choice.
+
+Earlier versions ('cv', 'goals', 'access'):
 Stage 2: Resume + three video introductions (A, B, C), each answering a
 different prompt, recorded with automatic background blur (max 1 minute,
 max 2 re-recordings each). After all three videos: hiring likelihood per
@@ -26,6 +33,11 @@ class C(BaseConstants):
     VIDEO_MAX_TAKES = 3  # 1 original recording + 2 re-recordings
     # Video prompts per study version (session config 'prompt_set')
     PROMPT_SETS = {
+        # Current design: one video, then the option to do another math task
+        # instead of sending it (see the 'fit' pages below).
+        'fit': {
+            'a': 'Explain why you are the best fit for this job.',
+        },
         'cv': {
             'a': 'Tell the recruiter about one of the skills presented in your CV.',
             'b': 'Tell the recruiter something they would not be able to tell from your CV.',
@@ -48,6 +60,14 @@ class C(BaseConstants):
         'resume_access': 'Your goal is to be hired by the employer. Record a video of up to one minute. '
                          'Remember that the employer already has access to your profile and will watch '
                          'your video alongside it.',
+    }
+    # Badges on the participant's CV ('fit' version): one per completed task.
+    # key: (icon, label, colour class). 'extra' = the optional second math task.
+    BADGES = {
+        'quant': ('🧮', 'Math Task', 'b-blue'),
+        'comm': ('✍️', 'Research Communication Task', 'b-green'),
+        'error': ('🔍', 'Accuracy Task', 'b-orange'),
+        'extra': ('⭐', 'Second Math Task', 'b-gold'),
     }
     # MPL: price (USD) of sending one additional video, one row per price
     MPL_PRICES = [0.00, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00]
@@ -173,6 +193,27 @@ class Player(BasePlayer):
     mpl_max_wtp = models.FloatField(
         doc='Highest price at which the participant chose to pay (None if never).', blank=True
     )
+    # ---- 'fit' version: send the video, or do another math task instead ----
+    send_choice = models.StringField(
+        label='What would you like to do?',
+        choices=[
+            ['video', 'Send my video. The recruiter will evaluate me based on my CV and my video.'],
+            ['task', 'Complete another math task instead. My video will not be sent, and the recruiter '
+                     'will evaluate me based on my CV only (with the extra badge).'],
+        ],
+        widget=widgets.RadioSelect,
+    )
+    choice_reason = models.LongStringField(label='Please explain why you made this choice.')
+    # extra math task = one more Optimization round (function opt.EXTRA_FUNCTION)
+    extra_function = models.StringField(blank=True)
+    extra_guesses = models.LongStringField(blank=True)
+    extra_final = models.FloatField(blank=True)
+    extra_final_value = models.FloatField(blank=True)
+    extra_score = models.FloatField(blank=True)
+    extra_timed_out = models.BooleanField(blank=True)
+    extra_focus_lost = models.IntegerField(blank=True)
+    extra_copy_paste = models.IntegerField(blank=True)
+
     mpl_extra_video = models.StringField(
         label='If you send an additional video, which one would you send?',
         widget=widgets.RadioSelect,
@@ -192,8 +233,16 @@ def is_access(player):
     return player.session.config.get('prompt_set', 'cv') == 'access'
 
 
+def is_fit(player):
+    return player.session.config.get('prompt_set', 'cv') == 'fit'
+
+
+def chose_task(player):
+    return is_fit(player) and player.field_maybe_none('send_choice') == 'task'
+
+
 def letters(player):
-    return ['a'] if is_access(player) else LETTERS
+    return ['a'] if is_access(player) or is_fit(player) else LETTERS
 
 
 def prompts(player):
@@ -207,12 +256,25 @@ def video_list(player):
     return [dict(letter=l, upper=l.upper(), prompt=pr[l], n=i + 1) for i, l in enumerate(letters(player))]
 
 
-def profile_vars(player):
+def badges(player, extra=False, new=False):
+    keys = [k for k in ['quant', 'comm', 'error'] if k in player.session.config.get('stage1_tasks', ['quant'])]
+    if extra:
+        keys.append('extra')
+    return [dict(icon=C.BADGES[k][0], label=C.BADGES[k][1], cls=C.BADGES[k][2], new=new and k == 'extra')
+            for k in keys]
+
+
+def profile_vars(player, extra=None, new=False):
+    """extra: show the second-math-task badge (default: if the participant did it)."""
     pv = player.participant.vars
+    if extra is None:
+        extra = chose_task(player) and player.field_maybe_none('extra_score') is not None
     return dict(
         cv_id=player.participant.vars.get('workerid') or player.participant.id_in_session,
         cv_quant=pv.get('quant_pct', 72),
         cv_error=pv.get('error_score', 8),
+        badge_cv=is_fit(player),
+        badges=badges(player, extra, new),
     )
 
 
@@ -397,6 +459,92 @@ class AdditionalVideoMPL(Page):
         player.mpl_max_wtp = max(paid) if paid else None
 
 
+# ---------- 'fit' version: offer, choice, extra math task, reason ----------
+class ExtraTaskOffer(Page):
+    @staticmethod
+    def is_displayed(player):
+        return is_fit(player)
+
+    @staticmethod
+    def vars_for_template(player):
+        return profile_vars(player, extra=True, new=True)
+
+
+class SendChoice(Page):
+    form_model = 'player'
+    form_fields = ['send_choice']
+
+    @staticmethod
+    def is_displayed(player):
+        return is_fit(player)
+
+
+class ExtraTaskIntro(Page):
+    @staticmethod
+    def is_displayed(player):
+        return chose_task(player)
+
+    @staticmethod
+    def vars_for_template(player):
+        return dict(max_guesses=opt.max_guesses(player), time_words=opt.time_words(opt.round_seconds(player)))
+
+
+class ExtraTask(Page):
+    form_model = 'player'
+    form_fields = ['extra_focus_lost', 'extra_copy_paste']
+    template_name = 'screening/OptRound.html'
+
+    @staticmethod
+    def is_displayed(player):
+        return chose_task(player)
+
+    @staticmethod
+    def get_timeout_seconds(player):
+        return opt.round_seconds(player)
+
+    @staticmethod
+    def vars_for_template(player):
+        player.extra_function = opt.EXTRA_FUNCTION
+        return dict(heading='Second Math Task', **opt.round_vars(player, 'extra'))
+
+    @staticmethod
+    def live_method(player, data):
+        return opt.round_live(player, 'extra', opt.EXTRA_FUNCTION, data)
+
+    @staticmethod
+    def error_message(player, values):
+        if player.field_maybe_none('extra_final') is None:
+            return 'Please make all your guesses and enter your final answer.'
+
+    @staticmethod
+    def before_next_page(player, timeout_happened):
+        player.extra_function = opt.EXTRA_FUNCTION
+        opt.round_finish(player, 'extra', opt.EXTRA_FUNCTION, timeout_happened)
+
+
+class UpdatedCV(Page):
+    @staticmethod
+    def is_displayed(player):
+        return chose_task(player)
+
+    @staticmethod
+    def vars_for_template(player):
+        return profile_vars(player, extra=True, new=True)
+
+
+class ChoiceReason(Page):
+    form_model = 'player'
+    form_fields = ['choice_reason']
+
+    @staticmethod
+    def is_displayed(player):
+        return is_fit(player)
+
+    @staticmethod
+    def vars_for_template(player):
+        return dict(chose_task=chose_task(player))
+
+
 page_sequence = [
     JobPosting,
     ResumeInfo,
@@ -410,6 +558,12 @@ page_sequence = [
     HireRanking,
     ChooseVideo,
     AdditionalVideoMPL,
+    ExtraTaskOffer,
+    SendChoice,
+    ExtraTaskIntro,
+    ExtraTask,
+    UpdatedCV,
+    ChoiceReason,
 ]
 
 
@@ -423,13 +577,18 @@ for _P in [VideoInstructions, Comprehension, VideoName, HireBeliefs]:
     _P.is_displayed = staticmethod(_not_preview)
 
 
-# The treatment version's pilot is about video content: no send-one-video
-# choice and no willingness-to-pay list.
-def _not_preview_not_access(player):
-    return _not_preview(player) and not is_access(player)
+# One-video versions ('access', 'fit'): no ranking, no send-one-video choice,
+# no willingness-to-pay list. 'fit' also skips the hiring-belief page.
+def _not_preview_not_one_video(player):
+    return _not_preview(player) and not is_access(player) and not is_fit(player)
 
 
+def _not_preview_not_fit(player):
+    return _not_preview(player) and not is_fit(player)
+
+
+HireBeliefs.is_displayed = staticmethod(_not_preview_not_fit)
 for _P in [HireRanking, ChooseVideo, AdditionalVideoMPL]:
-    _P.is_displayed = staticmethod(_not_preview_not_access)
+    _P.is_displayed = staticmethod(_not_preview_not_one_video)
 
 walkthrough.apply(page_sequence)

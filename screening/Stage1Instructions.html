@@ -4,15 +4,17 @@
 <div style="max-width:900px; margin:0 auto; line-height:1.5;">
 <h2 style="margin: 0px 0px 18px; font-size: 24px; color: rgb(31, 59, 115); text-align: center;"><strong>Stage 1: Screening</strong></h2>
 
-<p>In Stage 1, you will complete a series of screening tasks designed to assess a range of relevant skills. This stage will take around 10 to 15 minutes to complete.</p>
+{{ if n_tasks == 1 }}<p>In Stage 1, you will complete a <strong>Quantitative Analysis Task</strong>, which assesses your quantitative and analytical skills.</p>
+<p>&nbsp;</p>
+{{ else }}<p>In Stage 1, you will complete a series of screening tasks designed to assess a range of relevant skills. This stage will take around 10 to 15 minutes to complete.</p>
 <p>&nbsp;</p>
 <p>Specifically, you will complete:</p>
 <ul>
-	<li><p>An <strong>Error Detection Task</strong>, which assesses your attention to detail;&nbsp;</p></li>
+	{{ if has_error }}<li><p>An <strong>Error Detection Task</strong>, which assesses your attention to detail;&nbsp;</p></li>{{ endif }}
 	<li><p>A <strong>Quantitative Analysis Task</strong>, which assesses your quantitative and analytical skills; and</p></li>
-	<li><p>A <strong>Research Communication Task</strong>, which assesses your ability to understand and communicate written information clearly.<br>&nbsp;</p></li>
+	{{ if has_comm }}<li><p>A <strong>Research Communication Task</strong>, which assesses your ability to understand and communicate written information clearly.<br>&nbsp;</p></li>{{ endif }}
 </ul>
-<span style="color:#c0392b;"><strong>No cheating is allowed on these screeners. </strong></span>You may not use any outside tools or assistance, including calculators, search engines, AI tools (such as ChatGPT), or help from other people. Detection of cheating or failure to follow these instructions will result in forfeiture of any bonus payment.</div>
+{{ endif }}<span style="color:#c0392b;"><strong>No cheating is allowed{{ if n_tasks > 1 }} on these screeners{{ endif }}. </strong></span>You may not use any outside tools or assistance, including calculators, search engines, AI tools (such as ChatGPT), or help from other people. Detection of cheating or failure to follow these instructions will result in forfeiture of any bonus payment.</div>
 
 <div style="max-width:720px; margin:0 auto; line-height:1.5; font-family:inherit;"><div>&nbsp;</div></div>
 
