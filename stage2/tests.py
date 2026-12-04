@@ -49,6 +49,18 @@ class PlayerBot(Bot):
             expect(C.BADGES[t][1], 'in', self.html)
         yield Submission(ExtraTaskOffer, check_html=False)
         yield SendChoice, dict(send_choice='task')
+        bad = {f'vt_mpl_{i}': ('task' if i in (2, 5) else 'video') for i in range(1, 10)}
+        yield SubmissionMustFail(VideoTaskMPL, bad)
+        yield VideoTaskMPL, {f'vt_mpl_{i}': ('video' if i <= 3 else 'task') for i in range(1, 10)}
+        expect(self.player.vt_mpl_switch_bonus, 0.25)
+        expect(self.player.final_choice, 'task' if not self.player.vt_mpl_selected
+               else ('video' if self.player.vt_mpl_row <= 3 else 'task'))
+        if self.player.vt_mpl_selected:
+            yield Submission(VideoTaskMPLResult, check_html=False)
+        if self.player.final_choice == 'video':
+            expect('You chose to', 'in', self.html)
+            yield ChoiceReason, dict(choice_reason='x')
+            return
         yield Submission(ExtraTaskIntro, check_html=False)
         yield Submission(ExtraTask, dict(extra_focus_lost=0, extra_copy_paste=0), check_html=False)
         from otree.database import db

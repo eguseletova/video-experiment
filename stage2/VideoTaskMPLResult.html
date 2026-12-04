@@ -1,0 +1,10 @@
+{{ extends "global/Page.html" }}
+{{ block title }}{{ endblock }}
+{{ block content }}
+<div style="max-width:900px; margin:0 auto; line-height:1.5;">
+<h2 style="margin: 0px 0px 16px; font-size: 24px; color: rgb(31, 59, 115); text-align: center;"><strong>The Computer Picked a Row</strong></h2>
+<p>The computer picked <strong>row {{ row }}</strong> of your choices: "{{ video }}" or "{{ task }}".</p>
+<p>In that row, you chose to <strong>{{ if chose_task }}complete the math task{{ else }}send your video{{ endif }}</strong>. This now replaces your earlier choice.{{ if has_bonus }} You will receive a bonus of <strong>{{ bonus }}</strong>.{{ endif }}</p>
+</div>
+<div class="nav-row"><button id="NextButton" type="submit">&rarr;</button></div>
+{{ endblock }}

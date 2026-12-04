@@ -65,6 +65,11 @@ class C(BaseConstants):
     # Badges on the participant's CV ('fit' version): one per completed task.
     # key: (icon, label, colour class). 'extra' = the optional second math task.
     BADGES = badges.BADGES  # see badges.py
+    # Video-vs-task price list ('fit' version). Each row: send video vs. do the
+    # math task, with a bonus added to one side. Positive = bonus if the video is
+    # sent; negative = bonus if the task is done. Ordered from most to least
+    # attractive for the video, so a consistent participant switches once.
+    VT_MPL_BONUSES = [1.00, 0.75, 0.50, 0.25, 0.00, -0.25, -0.50, -0.75, -1.00]
     # MPL: price (USD) of sending one additional video, one row per price
     MPL_PRICES = [0.00, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00]
     # Comprehension check: (field, question, choices, correct)
@@ -87,7 +92,10 @@ class Subsession(BaseSubsession):
 
 
 def creating_session(subsession: Subsession):
+    prob = subsession.session.config.get('vt_mpl_prob', 0.05)
     for p in subsession.get_players():
+        p.vt_mpl_selected = random.random() < prob
+        p.vt_mpl_row = random.randint(1, len(C.VT_MPL_BONUSES))
         p.prompt_set = subsession.session.config.get('prompt_set', 'cv')
         if p.prompt_set == 'access':
             p.access_treatment = (subsession.session.config.get('access_treatment')
@@ -109,6 +117,11 @@ def hire_belief_field(letter):
 def comp_field(i):
     _, q, choices, _ = C.COMPREHENSION[i]
     return models.IntegerField(label=q, choices=choices, widget=widgets.RadioSelect)
+
+
+def vt_field():
+    return models.StringField(choices=[['video', 'Send video'], ['task', 'Do the math task']],
+                              widget=widgets.RadioSelectHorizontal)
 
 
 def mpl_field(price):
@@ -199,6 +212,18 @@ class Player(BasePlayer):
         ],
         widget=widgets.RadioSelect,
     )
+    # Video-vs-task price list: answers per row ('video'/'task'), whether a row is
+    # carried out (vt_mpl_selected, drawn at session start) and which one, the
+    # resulting bonus, and what actually happens (final_choice).
+    vt_mpl_1 = vt_field(); vt_mpl_2 = vt_field(); vt_mpl_3 = vt_field()
+    vt_mpl_4 = vt_field(); vt_mpl_5 = vt_field(); vt_mpl_6 = vt_field()
+    vt_mpl_7 = vt_field(); vt_mpl_8 = vt_field(); vt_mpl_9 = vt_field()
+    vt_mpl_selected = models.BooleanField()
+    vt_mpl_row = models.IntegerField()
+    vt_mpl_bonus = models.FloatField(blank=True)
+    vt_mpl_switch_bonus = models.FloatField(blank=True,
+        doc='Video-side bonus at the first row where the task is chosen (None = always video).')
+    final_choice = models.StringField(blank=True)
     choice_reason = models.LongStringField(label='Please explain why you made this choice.')
     # extra math task = one more Optimization round (function opt.EXTRA_FUNCTION)
     extra_function = models.StringField(blank=True)
@@ -234,7 +259,9 @@ def is_fit(player):
 
 
 def chose_task(player):
-    return is_fit(player) and player.field_maybe_none('send_choice') == 'task'
+    """What actually happens: the participant's choice, or the price-list row."""
+    return is_fit(player) and (player.field_maybe_none('final_choice')
+                               or player.field_maybe_none('send_choice')) == 'task'
 
 
 def letters(player):
@@ -475,6 +502,66 @@ class SendChoice(Page):
         return is_fit(player)
 
 
+VT_FIELDS = [f'vt_mpl_{i + 1}' for i in range(len(C.VT_MPL_BONUSES))]
+
+
+def vt_label(b, side):
+    if side == 'video':
+        return 'Send video' + (f' + ${b:.2f} bonus' if b > 0 else '')
+    return 'Do the math task' + (f' + ${-b:.2f} bonus' if b < 0 else '')
+
+
+class VideoTaskMPL(Page):
+    form_model = 'player'
+    form_fields = VT_FIELDS
+
+    @staticmethod
+    def is_displayed(player):
+        return is_fit(player)
+
+    @staticmethod
+    def vars_for_template(player):
+        return dict(rows=[dict(i=i + 1, field=f, video=vt_label(b, 'video'), task=vt_label(b, 'task'))
+                          for i, (f, b) in enumerate(zip(VT_FIELDS, C.VT_MPL_BONUSES))],
+                    pct=round(player.session.config.get('vt_mpl_prob', 0.05) * 100))
+
+    @staticmethod
+    def error_message(player, values):
+        c = [values[f] for f in VT_FIELDS]
+        if any(c[i] == 'task' and c[i + 1] == 'video' for i in range(len(c) - 1)):
+            return ('Please choose consistently: once you choose the math task in a row, '
+                    'choose it in all rows below as well.')
+
+    @staticmethod
+    def before_next_page(player, timeout_happened):
+        c = [getattr(player, f) for f in VT_FIELDS]
+        switch = next((i for i, x in enumerate(c) if x == 'task'), None)
+        player.vt_mpl_switch_bonus = C.VT_MPL_BONUSES[switch] if switch is not None else None
+        if player.vt_mpl_selected:
+            row = player.vt_mpl_row
+            choice = c[row - 1]
+            b = C.VT_MPL_BONUSES[row - 1]
+            player.final_choice = choice
+            player.vt_mpl_bonus = (b if choice == 'video' and b > 0 else
+                                   -b if choice == 'task' and b < 0 else 0.0)
+        else:
+            player.final_choice = player.send_choice
+            player.vt_mpl_bonus = 0.0
+
+
+class VideoTaskMPLResult(Page):
+    @staticmethod
+    def is_displayed(player):
+        return is_fit(player) and player.vt_mpl_selected
+
+    @staticmethod
+    def vars_for_template(player):
+        b = C.VT_MPL_BONUSES[player.vt_mpl_row - 1]
+        return dict(row=player.vt_mpl_row, video=vt_label(b, 'video'), task=vt_label(b, 'task'),
+                    chose_task=chose_task(player), bonus=f'${player.vt_mpl_bonus:.2f}',
+                    has_bonus=player.vt_mpl_bonus > 0)
+
+
 class ExtraTaskIntro(Page):
     @staticmethod
     def is_displayed(player):
@@ -539,7 +626,7 @@ class ChoiceReason(Page):
 
     @staticmethod
     def vars_for_template(player):
-        return dict(chose_task=chose_task(player))
+        return dict(chose_task=player.field_maybe_none('send_choice') == 'task')
 
 
 page_sequence = [
@@ -557,6 +644,8 @@ page_sequence = [
     AdditionalVideoMPL,
     ExtraTaskOffer,
     SendChoice,
+    VideoTaskMPL,
+    VideoTaskMPLResult,
     ExtraTaskIntro,
     ExtraTask,
     UpdatedCV,

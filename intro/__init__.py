@@ -65,7 +65,12 @@ class Player(BasePlayer):
     )
 
     # --- Camera & microphone check (QID2), embedded data av_test_confirm ---
+    # 'yes' = camera and microphone activity detected in the test recording;
+    # 'tech_exit' = left the study with the Exit button (technical problems)
     av_test_confirm = models.StringField(blank=True)
+    av_attempts = models.IntegerField(blank=True)      # test recordings made
+    av_mic_peak = models.FloatField(blank=True)        # loudest mic level in the last test (0-100)
+    av_video_ok = models.BooleanField(blank=True)      # camera picture detected in the last test
 
     # --- Prolific ID (QID87) + hidden worker ID (QID15) ---
     prolific_id = models.StringField(label='Prolific ID')
@@ -116,7 +121,12 @@ class StudyInfo(Page):
 
 class AVCheck(Page):
     form_model = 'player'
-    form_fields = ['av_test_confirm']
+    form_fields = ['av_test_confirm', 'av_attempts', 'av_mic_peak', 'av_video_ok']
+
+    @staticmethod
+    def error_message(player, values):
+        if values['av_test_confirm'] not in ('yes', 'tech_exit'):
+            return 'Please complete the camera and microphone check before continuing.'
 
 
 class AVFailed(Page):
@@ -126,7 +136,7 @@ class AVFailed(Page):
 
     @staticmethod
     def is_displayed(player: Player):
-        return player.field_maybe_none('av_test_confirm') != 'yes'
+        return player.field_maybe_none('av_test_confirm') == 'tech_exit'
 
 
 class Introduction(Page):

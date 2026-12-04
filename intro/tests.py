@@ -1,4 +1,4 @@
-from otree.api import Bot, Submission, expect
+from otree.api import Bot, Submission, SubmissionMustFail, expect
 from . import *
 
 
@@ -6,7 +6,8 @@ class PlayerBot(Bot):
     def play_round(self):
         yield Consent, dict(consent_age=1, consent_understand=1, consent_participate=1)
         yield StudyInfo, dict(q5_requirements=1)
-        yield AVCheck, dict(av_test_confirm='yes')
+        yield SubmissionMustFail(AVCheck, dict(av_test_confirm='', av_attempts=1, av_mic_peak=0, av_video_ok=False))
+        yield AVCheck, dict(av_test_confirm='yes', av_attempts=2, av_mic_peak=30.5, av_video_ok=True)
         yield Submission(Introduction, check_html=False)
         yield ProlificID, dict(prolific_id='TESTPID')
         # bot 2 fails attention check 1 -> screened out (AttentionFailed page, then stops)

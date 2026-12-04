@@ -1,0 +1,51 @@
+{{ extends "global/Page.html" }}
+{{ block title }}{{ endblock }}
+{{ block content }}
+<div style="max-width:900px; margin:0 auto; line-height:1.5;">
+<h2 style="margin: 0px 0px 16px; font-size: 24px; color: rgb(31, 59, 115); text-align: center;"><strong>A Few More Choices</strong></h2>
+<p>Each row below is a choice between <strong>sending your video</strong> and <strong>completing the math task</strong> (recruiter sees your CV only, with the extra badge). In some rows, one option also comes with a bonus.</p>
+<p>There is a <strong>{{ pct }}% chance</strong> that the computer picks one of these rows at random and carries out what you chose in that row, <strong>instead of</strong> the choice you just made. If that happens, you also receive the bonus in that row if you chose the option with the bonus. Otherwise, your earlier choice stands.</p>
+<p style="color:#555;">Most people choose "Send video" in the top rows and switch to "Do the math task" at some point further down (or never switch). Clicking one row fills in the rows above or below for you; you can still change rows.</p>
+{{ formfield_errors 'vt_mpl_1' }}
+<table class="vt-table">
+  <thead><tr><th>#</th><th>Option A</th><th></th><th>Option B</th></tr></thead>
+  <tbody>
+  {{ for r in rows }}
+  <tr data-i="{{ r.i }}">
+    <td class="n">{{ r.i }}</td>
+    <td><label><input type="radio" name="{{ r.field }}" value="video" required> {{ r.video }}</label></td>
+    <td class="or">or</td>
+    <td><label><input type="radio" name="{{ r.field }}" value="task"> {{ r.task }}</label></td>
+  </tr>
+  {{ endfor }}
+  </tbody>
+</table>
+</div>
+<style>
+  .vt-table { border-collapse:collapse; margin:14px 0; width:100%; font-size:16px; }
+  .vt-table th, .vt-table td { border-bottom:1px solid #e3e6ee; padding:8px 10px; text-align:left; }
+  .vt-table th { background:#f5f7fb; font-size:14px; color:#444; }
+  .vt-table td.n, .vt-table td.or { color:#777; width:1%; white-space:nowrap; }
+  .vt-table label { cursor:pointer; display:block; }
+</style>
+<div class="nav-row"><button id="NextButton" type="submit">&rarr;</button></div>
+{{ endblock }}
+{{ block scripts }}
+<script>
+  // Choosing the task in a row fills the task in all rows below; choosing the
+  // video fills the video in all rows above (one switching point).
+  (function () {
+    const rows = Array.from(document.querySelectorAll('.vt-table tbody tr'));
+    rows.forEach(function (tr, idx) {
+      tr.querySelectorAll('input[type=radio]').forEach(function (inp) {
+        inp.addEventListener('change', function () {
+          rows.forEach(function (other, j) {
+            if (inp.value === 'task' && j > idx) other.querySelector('input[value=task]').checked = true;
+            if (inp.value === 'video' && j < idx) other.querySelector('input[value=video]').checked = true;
+          });
+        });
+      });
+    });
+  })();
+</script>
+{{ endblock }}

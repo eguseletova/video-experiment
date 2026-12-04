@@ -14,7 +14,7 @@
 	</li>
 	<li style="margin-bottom:16px;">When your video appears, position yourself within the on-screen framing guide.</li>
 	<li style="margin-bottom:16px;">Click <span style="display:inline-block; padding:3px 12px; border:1px solid #d1d5db; background:#f3f4f6; border-radius:999px; font-weight:600;"> Record 5-Second Test </span>.
-	<div style="margin-top:6px; color:#374151;">Review the recording to confirm that both video and audio are working properly. You may record as many test videos as you like, to adjust your camera and microphone.</div>
+	<div style="margin-top:6px; color:#374151;"><strong>Say a few words out loud while recording.</strong> The check passes once both your camera picture and your voice are detected. You may record as many test videos as you like.</div>
 	</li>
 </ol>
 
@@ -27,7 +27,7 @@
 	<li>Check your browser settings to confirm camera and microphone access are enabled for this site.</li>
 	<li>Close other applications (e.g., Zoom, Teams) that may be using your camera or microphone.</li>
 </ul>
-<div style="margin-top:12px;">If your camera and microphone cannot be accessed, you will not be able to participate in this study.</div>
+<div style="margin-top:12px;">If your camera and microphone cannot be accessed, you will not be able to participate in this study. In that case, click <strong>Exit experiment</strong> at the bottom of this page.</div>
 </div>
 </details>
 </div>
@@ -65,20 +65,28 @@
 <div id="statusMessage" style="margin-top:20px; font-size:14px; color:#444;">&nbsp;</div>
 </div>
 
-<div id="confirmWrap" style="display:none; max-width:700px; margin:22px auto 0; text-align:center;">
-  <div style="margin-bottom:10px; font-size:18px; font-family:inherit;">
-    Have you confirmed that your video and audio are working properly?
-  </div>
-  <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center; align-items:center;">
-    <button id="confirmYesBtn" type="button">Yes — confirm and continue</button>
-    <button id="confirmNoBtn" type="button">No — audio/video not working</button>
-  </div>
-  <div id="confirmStatus" style="margin-top:10px; font-size:16px; color:#4b5563; font-family:inherit;"></div>
-</div>
-<input id="avConfirmInput" name="av_test_confirm" type="hidden" value="">
+<div id="avResult" style="display:none; max-width:700px; margin:22px auto 0; text-align:center; font-size:17px; padding:12px 16px; border-radius:8px;"></div>
+<input id="avConfirmInput" name="av_test_confirm" type="hidden" value="" data-wt="yes">
+<input id="avAttempts" name="av_attempts" type="hidden" value="0" data-wt="0">
+<input id="avMicPeak" name="av_mic_peak" type="hidden" value="0" data-wt="0">
+<input id="avVideoOk" name="av_video_ok" type="hidden" value="False" data-wt="False">
 </div>
 
-<div class="nav-row"><button id="NextButton" type="submit">&rarr;</button></div>
+<div class="nav-row" style="justify-content:space-between; display:flex; align-items:center;">
+  <button id="exitBtn" type="button" style="background:#fff; color:#b91c1c; border:1px solid #b91c1c; border-radius:6px; padding:8px 16px; font-size:15px; cursor:pointer;">Exit experiment</button>
+  <button id="NextButton" type="submit">&rarr;</button>
+</div>
+
+<div id="exitModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:100001; align-items:center; justify-content:center;">
+  <div style="background:#fff; max-width:500px; margin:16px; padding:22px 24px; border-radius:10px; line-height:1.5;">
+    <p style="font-weight:700; font-size:18px; margin-top:0;">Leave the experiment?</p>
+    <p>You are leaving the experiment because of technical issues with your camera or microphone. If you leave, you <strong>forfeit any chance of participating</strong> in this study.</p>
+    <div style="display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+      <button type="button" id="exitCancel" style="padding:8px 14px; border-radius:6px; border:1px solid #d1d5db; background:#fff; cursor:pointer;">Stay and try again</button>
+      <button type="button" id="exitConfirm" style="padding:8px 14px; border-radius:6px; border:none; background:#b91c1c; color:#fff; cursor:pointer;">Leave the experiment</button>
+    </div>
+  </div>
+</div>
 {{ endblock }}
 {{ block scripts }}
 <script src="{{ static 'global/js/blur_camera.js' }}?v={{ session.config.asset_version }}"></script>

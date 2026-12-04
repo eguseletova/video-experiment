@@ -1,9 +1,12 @@
 {{ extends "global/Page.html" }}
 {{ block title }}{{ endblock }}
 {{ block content }}
-{# Qualtrics library message MS_eA5o1b1IIV3k3NY is not included in the .qsf export; replace with the exact wording. #}
 <div style="max-width:900px; margin:0 auto; line-height:1.5">
 <p>Thank you for your interest in this study.</p>
-<p>Participation in this study requires a working camera and microphone. Because your audio/video could not be confirmed, you are not able to continue. Please return to Prolific and withdraw your submission.</p>
+<p>Participation in this study requires a working camera and microphone. Because your camera and microphone could not be confirmed, you are not able to continue.</p>
+<p>Please click the button below to return to Prolific.</p>
+<p style="text-align:center; margin-top:24px;">
+  <a href="{{ session.config.tech_fail_url }}" style="display:inline-block; background:#1e40af; color:#fff; padding:10px 22px; border-radius:6px; text-decoration:none; font-weight:600;">Return to Prolific</a>
+</p>
 </div>
 {{ endblock }}

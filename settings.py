@@ -14,7 +14,8 @@ if _env_file.exists():
 
 def _prolific_url(code_var):
     # Prolific completion codes (same for every pilot version): PROLIFIC_COMPLETION_CODE
-    # (finished the study) and PROLIFIC_ATTENTION_FAIL_CODE (failed an attention check)
+    # (finished the study), PROLIFIC_ATTENTION_FAIL_CODE (failed an attention check) and
+    # PROLIFIC_TECH_FAIL_CODE (left at the camera/microphone check)
     code = environ.get(code_var)
     if code:
         return f'https://app.prolific.com/submissions/complete?cc={code}'
@@ -24,6 +25,7 @@ def _prolific_url(code_var):
 STUDY = dict(
     completion_url=_prolific_url('PROLIFIC_COMPLETION_CODE'),
     attention_fail_url=_prolific_url('PROLIFIC_ATTENTION_FAIL_CODE'),
+    tech_fail_url=_prolific_url('PROLIFIC_TECH_FAIL_CODE'),
     consent_institutions=environ.get('CONSENT_INSTITUTIONS', '[university names]'),
     consent_study_id=environ.get('CONSENT_STUDY_ID', '[IRB study number]'),
     consent_sponsor=environ.get('CONSENT_SPONSOR', '[sponsor]'),
@@ -50,6 +52,9 @@ COMMON = dict(
     # the study and pays this prize with a probability that rises with accuracy
     # (binarized scoring rule; see screening.BELIEF_RULE). Second math task: unpaid.
     belief_prize='$1.00',
+    # Video-vs-task price list after the send choice: chance that a random row of
+    # the list is carried out instead of the participant's own choice.
+    vt_mpl_prob=0.05,
     # Anti-cheating: no copy/paste, screen blurs when the window loses focus, etc.
     anti_cheat=True,
     # Send each final video to the server -> Box (see video_upload.py).

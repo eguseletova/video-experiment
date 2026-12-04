@@ -15,11 +15,15 @@
   const progWrap = document.getElementById("recordProgressWrap");
   const progBar = document.getElementById("recordProgressBar");
   const framingGuide = document.getElementById("framingGuide");
-  const confirmWrap = document.getElementById("confirmWrap");
-  const confirmYesBtn = document.getElementById("confirmYesBtn");
-  const confirmNoBtn = document.getElementById("confirmNoBtn");
-  const confirmStatus = document.getElementById("confirmStatus");
+  const avResult = document.getElementById("avResult");
   const avConfirmInput = document.getElementById("avConfirmInput");
+  const avAttempts = document.getElementById("avAttempts");
+  const avMicPeak = document.getElementById("avMicPeak");
+  const avVideoOk = document.getElementById("avVideoOk");
+  // Detection thresholds: mic level 0-100 (speech is typically 15+), and the
+  // camera picture must be neither black nor frozen.
+  const MIC_THRESHOLD = 6, BRIGHTNESS_MIN = 8, MOTION_MIN = 0.4;
+  let micLevel = 0, micPeak = 0, attempts = 0, frameSamples = [], sampleId = null;
   const nextBtn = document.getElementById("NextButton");
 
   let stream = null;
@@ -31,35 +35,58 @@
   function showNextButton() { if (nextBtn) { nextBtn.style.display = ""; nextBtn.disabled = false; } }
   function setStatus(msg) { if (status) status.textContent = msg; }
 
-  const baseBtnStyle = {
-    padding: "10px 14px", borderRadius: "10px", border: "1px solid #d1d5db",
-    background: "#ffffff", color: "#111827", fontWeight: "600", cursor: "pointer",
-    fontSize: "18px", fontFamily: "inherit"
-  };
-  const selectedBtnStyle = { border: "2px solid #2563eb", background: "#eff6ff" };
-  function applyStyle(el, s) { if (el) Object.keys(s).forEach(k => { el.style[k] = s[k]; }); }
-
-  function setConfirmSelection(value) {
-    if (avConfirmInput) avConfirmInput.value = value;
-    applyStyle(confirmYesBtn, baseBtnStyle);
-    applyStyle(confirmNoBtn, baseBtnStyle);
-    if (value === "yes") applyStyle(confirmYesBtn, selectedBtnStyle);
-    if (value === "no") applyStyle(confirmNoBtn, selectedBtnStyle);
-    if (confirmStatus) {
-      confirmStatus.textContent = value === "yes"
-        ? "Saved: confirmed audio/video are working."
-        : "Saved: audio/video are not working.";
-    }
-    showNextButton();
+  function resetConfirmUI() {
+    if (avResult) { avResult.style.display = "none"; avResult.textContent = ""; }
+    if (avConfirmInput) avConfirmInput.value = "";
+    hideNextButton();
   }
 
-  function resetConfirmUI() {
-    if (confirmWrap) confirmWrap.style.display = "none";
-    if (confirmStatus) confirmStatus.textContent = "";
-    if (avConfirmInput) avConfirmInput.value = "";
-    applyStyle(confirmYesBtn, baseBtnStyle);
-    applyStyle(confirmNoBtn, baseBtnStyle);
-    hideNextButton();
+  // Sample the preview: mean brightness, and change between frames (a frozen or
+  // black picture means the camera is not really working).
+  const probe = document.createElement("canvas");
+  probe.width = 32; probe.height = 24;
+  const pctx = probe.getContext("2d", { willReadFrequently: true });
+  let lastFrame = null;
+  function sampleFrame() {
+    try {
+      pctx.drawImage(previewCanvas, 0, 0, 32, 24);
+      const d = pctx.getImageData(0, 0, 32, 24).data;
+      let sum = 0, diff = 0;
+      const lum = new Float32Array(32 * 24);
+      for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+        lum[j] = (d[i] + d[i + 1] + d[i + 2]) / 3;
+        sum += lum[j];
+        if (lastFrame) diff += Math.abs(lum[j] - lastFrame[j]);
+      }
+      frameSamples.push({ bright: sum / lum.length, motion: lastFrame ? diff / lum.length : null });
+      lastFrame = lum;
+    } catch (e) {}
+  }
+
+  function evaluateTest() {
+    const bright = frameSamples.length ? Math.max(...frameSamples.map(f => f.bright)) : 0;
+    const motions = frameSamples.map(f => f.motion).filter(m => m !== null);
+    const motion = motions.length ? Math.max(...motions) : 0;
+    const videoOk = bright >= BRIGHTNESS_MIN && motion >= MOTION_MIN;
+    const micOk = micPeak >= MIC_THRESHOLD;
+    avAttempts.value = attempts;
+    avMicPeak.value = Math.round(micPeak * 10) / 10;
+    avVideoOk.value = videoOk ? "True" : "False";
+    avResult.style.display = "block";
+    if (videoOk && micOk) {
+      avConfirmInput.value = "yes";
+      avResult.style.background = "#ecfdf5"; avResult.style.color = "#065f46";
+      avResult.textContent = "✓ Camera and microphone detected. You can continue.";
+      showNextButton();
+    } else {
+      avConfirmInput.value = "";
+      avResult.style.background = "#fef2f2"; avResult.style.color = "#991b1b";
+      const what = !videoOk && !micOk ? "camera picture and no sound" : (!videoOk ? "camera picture" : "sound");
+      avResult.textContent = "We could not detect any " + what + ". Please check your " +
+        (!videoOk && !micOk ? "camera and microphone" : (!videoOk ? "camera" : "microphone (and speak while recording)")) +
+        ", then record another test.";
+      hideNextButton();
+    }
   }
 
   if (recordBtn) { recordBtn.style.display = "none"; recordBtn.disabled = true; }
@@ -84,6 +111,8 @@
       for (let i = 0; i < data.length; i++) sum += data[i];
       const pct = Math.min(100, (sum / data.length) * 2);
       if (audioBar) audioBar.style.width = pct + "%";
+      micLevel = pct;
+      if (recorder && recorder.state === "recording") micPeak = Math.max(micPeak, pct);
       rafId = requestAnimationFrame(tick);
     };
     tick();
@@ -152,6 +181,7 @@
     recorder = new MediaRecorder(out, mimeType ? { mimeType } : undefined);
     recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
     recorder.onstop = () => {
+      if (sampleId) { clearInterval(sampleId); sampleId = null; }
       if (framingGuide) framingGuide.style.display = "block";
       resetPrepAndProgressUI();
       const blob = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
@@ -159,17 +189,14 @@
       if (playbackVideo) playbackVideo.src = testBlobUrl;
       if (playbackWrap) playbackWrap.style.display = "block";
       if (playbackVideo) playbackVideo.play().catch(() => {});
-      if (confirmWrap) confirmWrap.style.display = "block";
-      if (confirmStatus) confirmStatus.textContent = "";
-      if (avConfirmInput) avConfirmInput.value = "";
-      applyStyle(confirmYesBtn, baseBtnStyle);
-      applyStyle(confirmNoBtn, baseBtnStyle);
-      hideNextButton();
+      evaluateTest();
       setStatus("Test recording complete. Replay above if you'd like.");
       if (recordBtn) recordBtn.disabled = false;
       if (testBtn) testBtn.disabled = false;
     };
+    micPeak = 0; frameSamples = []; lastFrame = null; attempts += 1;
     recorder.start();
+    sampleId = setInterval(sampleFrame, 200);
     startProgressBar(5000);
   }
 
@@ -200,8 +227,15 @@
     }, 1000);
   }
 
-  if (confirmYesBtn) confirmYesBtn.addEventListener("click", () => setConfirmSelection("yes"));
-  if (confirmNoBtn) confirmNoBtn.addEventListener("click", () => setConfirmSelection("no"));
+  // Exit experiment (technical problems): warning pop-up, then leave
+  const exitModal = document.getElementById("exitModal");
+  document.getElementById("exitBtn").addEventListener("click", () => { exitModal.style.display = "flex"; });
+  document.getElementById("exitCancel").addEventListener("click", () => { exitModal.style.display = "none"; });
+  document.getElementById("exitConfirm").addEventListener("click", () => {
+    avConfirmInput.value = "tech_exit";
+    avAttempts.value = attempts;
+    document.getElementById("form").submit();
+  });
   if (testBtn) testBtn.addEventListener("click", testCameraAndMic);
   if (recordBtn) recordBtn.addEventListener("click", recordFiveSecondTest);
 
