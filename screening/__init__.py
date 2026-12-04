@@ -97,6 +97,17 @@ class Player(BasePlayer):
     opt1_copy_paste = models.IntegerField(blank=True)
     opt2_copy_paste = models.IntegerField(blank=True)
     opt3_copy_paste = models.IntegerField(blank=True)
+    # Comprehension questions after the instructions (choices follow the settings)
+    quant_comp_guesses = models.IntegerField(label='How many guesses do you have in each round?',
+                                             widget=widgets.RadioSelect)
+    quant_comp_score = models.IntegerField(
+        label='What determines your score in each round?',
+        choices=[[1, 'The average of all my guesses'], [2, 'My best guess'], [3, 'Only my final answer']],
+        widget=widgets.RadioSelect,
+    )
+    quant_comp_time = models.IntegerField(label='How much time do you have for each round?',
+                                          widget=widgets.RadioSelect)
+    quant_comp_failed_attempts = models.IntegerField(initial=0)
     # mean score over the 3 rounds (0-1), as in Weidmann & Deming
     quant_score = models.FloatField(blank=True)
 
@@ -178,7 +189,8 @@ def task_vars(player):
     t = tasks(player)
     return dict(n_tasks=len(t), has_quant='quant' in t, has_error='error' in t, has_comm='comm' in t,
                 round_seconds=opt.round_seconds(player) or 0,
-                round_words=opt.time_words(opt.round_seconds(player)))
+                round_words=opt.time_words(opt.round_seconds(player)),
+                rounds=len(opt.ROUND_FUNCTIONS))
 
 
 def _parse_int(s):
@@ -206,7 +218,6 @@ class QuantInstructions(Page):
             curve=json.dumps(opt.practice_curve()),
             practice=True,
             max_guesses=opt.max_guesses(player),
-            rounds=len(opt.ROUND_FUNCTIONS),
             **task_vars(player),
         )
 
@@ -218,6 +229,36 @@ class QuantInstructions(Page):
     def error_message(player, values):
         if not player.field_maybe_none('opt_practice_guesses'):
             return 'Enter a number between 0 and 300 before continuing!'
+
+
+def quant_comp_guesses_choices(player):
+    n = opt.max_guesses(player)
+    return sorted({5, 10, 15, n})
+
+
+def quant_comp_time_choices(player):
+    secs = opt.round_seconds(player) or 0
+    opts = sorted({30, 60, 120, secs} - {0}) + [0]
+    return [[v, opt.time_words(v) if v else 'There is no time limit'] for v in opts]
+
+
+class QuantComprehension(Page):
+    form_model = 'player'
+    form_fields = ['quant_comp_guesses', 'quant_comp_score', 'quant_comp_time']
+
+    @staticmethod
+    def vars_for_template(player):
+        return dict(max_guesses=opt.max_guesses(player), **task_vars(player))
+
+    @staticmethod
+    def error_message(player, values):
+        correct = dict(quant_comp_guesses=opt.max_guesses(player), quant_comp_score=3,
+                       quant_comp_time=opt.round_seconds(player) or 0)
+        wrong = [f for f in correct if values[f] != correct[f]]
+        if wrong:
+            player.quant_comp_failed_attempts += 1
+            return (f'{len(wrong)} of your answers {"is" if len(wrong) == 1 else "are"} incorrect. '
+                    'Please review the rules (click "Review the rules") and try again.')
 
 
 def opt_live_practice(player, data):
@@ -429,6 +470,7 @@ class EndStage1(Page):
 page_sequence = [
     Stage1Instructions,
     QuantInstructions,
+    QuantComprehension,
     OptRound1,
     OptAgain2,
     OptRound2,

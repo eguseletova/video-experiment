@@ -41,6 +41,8 @@ class PlayerBot(Bot):
         expect(C.PROMPT_SETS['fit']['a'], 'in', self.html)
         yield VideoA, dict(video_a_recorded=True, video_a_seconds=31.5, video_a_takes=1)
         expect('Second Math Task', 'in', self.html)
+        for t in self.session.config['stage1_tasks']:
+            expect(C.BADGES[t][1], 'in', self.html)
         yield Submission(ExtraTaskOffer, check_html=False)
         yield SendChoice, dict(send_choice='task')
         yield Submission(ExtraTaskIntro, check_html=False)

@@ -10,6 +10,11 @@ class PlayerBot(Bot):
         if multi:
             expect('Screener 1 out of 3', 'in', self.html)
         yield Submission(QuantInstructions, check_html=False)
+        right = dict(quant_comp_guesses=opt.max_guesses(self.player), quant_comp_score=3,
+                     quant_comp_time=opt.round_seconds(self.player) or 0)
+        yield SubmissionMustFail(QuantComprehension, {**right, 'quant_comp_score': 1})
+        yield QuantComprehension, right
+        expect(self.player.quant_comp_failed_attempts, 1)
         yield Submission(OptRound1, dict(opt1_focus_lost=1, opt1_copy_paste=0), check_html=False)
         yield Submission(OptAgain2, check_html=False)
         yield Submission(OptRound2, dict(opt2_focus_lost=0, opt2_copy_paste=2), check_html=False)

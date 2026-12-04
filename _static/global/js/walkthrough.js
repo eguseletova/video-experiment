@@ -53,6 +53,10 @@
     form.querySelectorAll('[data-wt]').forEach(function (el) {
       if (!el.value) el.value = el.dataset.wt;
     });
+    // empty text boxes (e.g. open questions): placeholder text
+    form.querySelectorAll('textarea, input[type=text]').forEach(function (el) {
+      if (!el.value && !el.disabled) el.value = '(walk-through)';
+    });
     e.stopImmediatePropagation();
   }, true);
 })();

@@ -42,8 +42,11 @@ COMMON = dict(
     walkthrough=False,
     # Stage 1 tasks: any of 'quant' (math / Optimization), 'error' (Error Detection
     # = accuracy), 'comm' (Research Communication). To bring a task back, add it here.
-    stage1_tasks=['quant'],
-    # Optimization task: guesses per round and time limit per round (None = untimed)
+    # Each task adds a badge to the participant's CV. To drop a task, delete it here.
+    stage1_tasks=['quant', 'error', 'comm'],
+    # Optimization (math) task: guesses per round, and time limit per round in
+    # SECONDS (e.g. 45 or 30; None = untimed). The instructions, comprehension
+    # questions and timer all follow these two numbers.
     opt_max_guesses=10,
     opt_round_seconds=60,
     # Stage 2 design: 'fit' = current design (one "best fit" video, then the option

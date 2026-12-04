@@ -4,29 +4,19 @@
 <div style="max-width:900px; margin:0 auto; line-height:1.5;">
 <h3 style="margin: 0px 0px 18px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>{{ if n_tasks > 1 }}Screener 1 out of {{ n_tasks }}: {{ endif }}Quantitative Analysis Task</strong></h3>
 
-<p>The goal of this task is to try to find the number (between 0 and 300) that results in your computer returning the biggest possible value. You will have {{ max_guesses }} guesses. A guess can be any number between 0 and 300.</p>
+{{ include "screening/QuantRules.html" }}
 
-<p>After you enter your guess, the computer will give you back a number. There is a systematic relationship between the number you guess, and the number you receive, but the relationship may be difficult to understand. Usually, numbers that are close to each other will receive very similar outputs.</p>
-
-<p>After your {{ max_guesses }} guesses, you will be asked to enter the number that you believe gives the highest response. <strong>It is only this final answer that determines your score!</strong></p>
-
-<h4 style="margin-top:26px; font-size:18px;">Practice</h4>
-<p>Let's start with a practice. Say the underlying relationship (which you won't know) looks like this:</p>
+<h4 style="margin-top:10px; font-size:18px;">Practice</h4>
+<p>Say the hidden relationship (which you won't see in the real task) looks like this:</p>
 <svg id="optExample" viewBox="0 0 520 260" style="width:100%; max-width:520px; display:block; margin:6px 0 10px;"></svg>
-<p>In this example, you get the biggest result when you enter 240. Practice entering numbers, and look at the results.</p>
+<p>Here, 240 gives the biggest result. Try a few numbers:</p>
 
 {{ include "screening/OptWidget.html" }}
 <div class="field-error" id="practiceAlert" style="display:none;">Enter a number between 0 and 300 before continuing!</div>
 
-<p style="margin-top:26px;">Now, you will do the optimization task {{ rounds }} separate times. Each time, there will be a different underlying relationship. Each time, you will have {{ max_guesses }} guesses to try to find a number that gives you a big value in return.</p>
-<p>{{ if round_seconds }}<strong>Each round has a time limit of {{ round_words }}.</strong> If time runs out before you enter your final answer, your last guess counts as your final answer.{{ else }}This task isn't timed.{{ endif }}</p>
-
-<p style="margin-top:22px;"><strong>Your Bonus Earnings</strong></p>
-<p>This part of the study may be randomly selected to determine your bonus payment. If this is the &ldquo;part-that-counts,&rdquo; you will receive <strong>up to $0.30 for each of the {{ rounds }} rounds: the closer the result of your final answer is to the biggest possible value, the more you earn</strong>.</p>
-
-<p><strong><span style="color:#c0392b;">Reminder: No cheating is allowed on this task. </span></strong>You may not use any outside tools or assistance, including calculators, search engines, AI tools (such as ChatGPT), or help from other people. Detection of cheating or failure to follow these instructions will result in forfeiture of any bonus payment.</p>
-
-<p><strong>On the next page, your task will begin.</strong></p>
+<p style="margin-top:22px;"><strong>Bonus:</strong> if this part is selected for payment, you earn <strong>up to $0.30 per round</strong>. The closer your final answer gets to the biggest value, the more you earn.</p>
+<p><strong><span style="color:#c0392b;">No cheating:</span></strong> no calculators, search engines, AI tools or help from others. Cheating forfeits any bonus.</p>
+<p>Next, a few quick questions about the rules.</p>
 </div>
 
 <div class="nav-row"><button id="NextButton" type="submit">&rarr;</button></div>

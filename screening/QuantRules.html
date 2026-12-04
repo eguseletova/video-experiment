@@ -1,0 +1,13 @@
+{# Short rules of the math task; shared by QuantInstructions and QuantComprehension #}
+<ul class="quant-rules">
+  <li>Find the number <strong>between 0 and 300</strong> that gives the <strong>biggest result</strong>.</li>
+  <li>You have <strong>{{ max_guesses }} guesses</strong>. After each guess, you see the result.</li>
+  <li>Then you enter a <strong>final answer</strong>. <strong>Only your final answer counts</strong> for your score.</li>
+  <li>You will do this <strong>{{ rounds }} times</strong>, each time with a new hidden relationship.</li>
+  {{ if round_seconds }}<li>You have <strong>{{ round_words }} per round</strong>. If time runs out, your last guess counts as your final answer.</li>{{ endif }}
+</ul>
+<style>
+  .quant-rules { background:#f5f9ff; border:1px solid #d6e4ff; border-left:6px solid #4a90e2; border-radius:8px;
+                 padding:14px 18px 14px 38px; margin:0 0 18px; }
+  .quant-rules li { margin:6px 0; }
+</style>

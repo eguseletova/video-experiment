@@ -1,0 +1,14 @@
+{{ extends "global/Page.html" }}
+{{ block title }}{{ endblock }}
+{{ block content }}
+<div style="max-width:900px; margin:0 auto; line-height:1.5;">
+<h3 style="margin: 0px 0px 18px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>Quick Check</strong></h3>
+<p>Please answer these questions. You must answer all of them correctly to start the task.</p>
+<details style="margin-bottom:18px;"><summary style="cursor:pointer; color:#1e40af;">Review the rules</summary><div style="margin-top:10px;">{{ include "screening/QuantRules.html" }}</div></details>
+{{ formfield 'quant_comp_guesses' }}
+{{ formfield 'quant_comp_score' }}
+{{ formfield 'quant_comp_time' }}
+<p style="margin-top:18px;"><strong>On the next page, your task will begin.</strong></p>
+</div>
+<div class="nav-row"><button id="NextButton" type="submit">&rarr;</button></div>
+{{ endblock }}
