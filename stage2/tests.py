@@ -38,7 +38,9 @@ class PlayerBot(Bot):
         expect(self.player.mpl_max_wtp, 0.30)
 
     def play_fit(self, correct):
+        yield SubmissionMustFail(Comprehension, {**correct, 'comp_1': 3})
         yield Comprehension, {**correct, 'comp_1': 1}
+        expect(self.player.comp_failed_attempts, 1)
         yield VideoName, dict(video_name='Alex')
         expect(C.PROMPT_SETS['fit']['a'], 'in', self.html)
         yield VideoA, dict(video_a_recorded=True, video_a_seconds=31.5, video_a_takes=1)

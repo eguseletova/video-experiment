@@ -47,8 +47,23 @@ class Subsession(BaseSubsession):
     pass
 
 
+# Belief incentive (binarized scoring rule, Hossain & Okui 2013): after the study,
+# ONE belief question is picked at random (belief_pay_field). With guess g, true
+# value t and the question's range R (100 or 10), draw u ~ U[0, 1]
+# (belief_pay_draw); the participant wins the prize if (g - t)^2 <= u * R^2.
+# Truthful reporting of one's best guess maximizes the chance of winning,
+# whatever one's risk attitude. Computed from the data export (the percentile
+# truths need all participants).
+BELIEF_FIELDS = {'quant': ['quant_belief_score', 'quant_belief_pct'],
+                 'error': ['error_belief_correct', 'error_belief_pct'],
+                 'comm': ['comm_belief_correct', 'comm_belief_pct']}
+
+
 def creating_session(subsession: Subsession):
+    tasks_on = subsession.session.config.get('stage1_tasks', ['quant', 'error', 'comm'])
     for p in subsession.get_players():
+        p.belief_pay_field = random.choice([f for t in tasks_on for f in BELIEF_FIELDS[t]])
+        p.belief_pay_draw = round(random.random(), 6)
         e_order = list(range(len(ERROR_TABLES)))
         random.shuffle(e_order)
         p.error_order = ','.join(ERROR_TABLES[i]['key'] for i in e_order)
@@ -69,6 +84,9 @@ def belief_pct_field(label):
 class Player(BasePlayer):
     # randomization record
     error_order = models.StringField()
+    # belief incentive: the belief question that pays, and the uniform draw u
+    belief_pay_field = models.StringField()
+    belief_pay_draw = models.FloatField()
 
     # Quantitative Analysis = Optimization task (Weidmann & Deming), 3 rounds.
     # Per round: function used, guesses as JSON [[x, f(x)], ...] (recorded by the

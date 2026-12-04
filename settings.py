@@ -46,6 +46,10 @@ COMMON = dict(
     # below, and are sent to Prolific with the attention-fail completion code.
     attention_fails_to_exclude=1,
     attention_fail_payment='$0.30',
+    # Beliefs about own performance: one belief question is picked at random after
+    # the study and pays this prize with a probability that rises with accuracy
+    # (binarized scoring rule; see screening.BELIEF_RULE). Second math task: unpaid.
+    belief_prize='$1.00',
     # Anti-cheating: no copy/paste, screen blurs when the window loses focus, etc.
     anti_cheat=True,
     # Send each final video to the server -> Box (see video_upload.py).

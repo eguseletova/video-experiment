@@ -3,6 +3,18 @@
 {{ block content }}
 <div class="q-block">Before proceeding, please answer the following questions.</div>
 
+<div class="belief-bonus">
+  <strong>You can earn a bonus of {{ session.config.belief_prize }} with these questions.</strong>
+  At the end of the study, one of your guesses will be picked at random. The closer that guess is to the truth, the higher your chance of winning {{ session.config.belief_prize }}. Your chance is highest if you give your <strong>honest best guess</strong>.
+  <details><summary>How exactly is this calculated?</summary>
+  <p>We compare your guess with the true value and compute the squared difference between them. Then the computer draws a random number. If the squared difference is smaller than the random number, you win {{ session.config.belief_prize }}. So the closer your guess, the more likely you win. You don't need to understand the details: reporting your honest best guess always gives you the highest chance of winning.</p>
+  </details>
+</div>
+<style>
+  .belief-bonus { background:#eefaf6; border:1px solid #cfeee4; border-left:6px solid #2f6f5f; border-radius:8px; padding:14px 18px; margin:0 0 18px; line-height:1.5; }
+  .belief-bonus details { margin-top:8px; } .belief-bonus summary { cursor:pointer; color:#1e40af; }
+</style>
+
 {{ if optimization }}
 <div class="q-block">
   <div class="q-text">On the <strong>{{ task }}</strong> task, your score in each round depends on how close the result of your final answer was to the biggest possible value (100% = you found the biggest possible value). On average across the 3 rounds, what score do you think you achieved?</div>
