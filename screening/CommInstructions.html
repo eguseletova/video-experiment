@@ -2,7 +2,7 @@
 {{ block title }}{{ endblock }}
 {{ block content }}
 <div style="max-width:900px; margin:0 auto; line-height:1.5;">
-<h3 style="margin: 0px 0px 18px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>Screener 3 out of 3: Research Communication Task</strong></h3>
+<h3 style="margin: 0px 0px 18px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>{{ if n_tasks > 1 }}Screener {{ screener_no }} out of {{ n_tasks }}: {{ endif }}Research Communication Task</strong></h3>
 
 <p>&nbsp;</p>
 <p>This screening task is designed to assess your research communication skills.<br />
@@ -16,6 +16,7 @@ You will read a short research article summary. Your goal is to communicate the 
 
 <p>&nbsp;</p>
 <p>You have <strong>3&nbsp;minutes</strong> to complete this task. Please write your own response in your own words.</p>
+{{ include "global/BadgeNote.html" }}
 <p>&nbsp;</p>
 
 <p><strong>How You Will Be Assessed</strong></p>

@@ -2,7 +2,11 @@
 {{ block title }}{{ endblock }}
 {{ block content }}
 <div style="max-width:900px; margin:0 auto; line-height:1.5">
-<p>Thank you for your time.</p>
-<p>Unfortunately, you did not pass the attention checks in this study, so you are not able to continue. Please return to Prolific and return your submission.</p>
+<p>Unfortunately, you have not been paying attention, so you are not able to continue with this study.</p>
+<p>Since you already completed some of the tasks, we will pay you <strong>{{ session.config.attention_fail_payment }}</strong>.</p>
+<p>Please click the button below to return to Prolific.</p>
+<p style="text-align:center; margin-top:24px;">
+  <a href="{{ session.config.attention_fail_url }}" style="display:inline-block; background:#1e40af; color:#fff; padding:10px 22px; border-radius:6px; text-decoration:none; font-weight:600;">Return to Prolific</a>
+</p>
 </div>
 {{ endblock }}

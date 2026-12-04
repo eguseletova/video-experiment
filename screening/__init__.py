@@ -2,6 +2,7 @@ from otree.api import *
 import walkthrough
 import random
 import json
+import badges
 from . import optimization as opt
 
 doc = """
@@ -185,6 +186,15 @@ def tasks(player):
     return player.session.config.get('stage1_tasks', ['quant', 'error', 'comm'])
 
 
+# order of the tasks in Stage 1 (used for "Screener k out of n")
+TASK_ORDER = ['quant', 'error', 'comm']
+
+
+def screener_vars(player, task):
+    t = [k for k in TASK_ORDER if k in tasks(player)]
+    return dict(screener_no=t.index(task) + 1, **badges.badge_vars(task), **task_vars(player))
+
+
 def task_vars(player):
     t = tasks(player)
     return dict(n_tasks=len(t), has_quant='quant' in t, has_error='error' in t, has_comm='comm' in t,
@@ -218,7 +228,7 @@ class QuantInstructions(Page):
             curve=json.dumps(opt.practice_curve()),
             practice=True,
             max_guesses=opt.max_guesses(player),
-            **task_vars(player),
+            **screener_vars(player, 'quant'),
         )
 
     @staticmethod
@@ -376,7 +386,9 @@ class QuantBeliefs(BeliefsPage):
 
 
 class ErrorInstructions(Page):
-    pass
+    @staticmethod
+    def vars_for_template(player):
+        return screener_vars(player, 'error')
 
 
 class ErrorTask(Page):
@@ -416,7 +428,9 @@ class ErrorBeliefs(BeliefsPage):
 
 
 class CommInstructions(Page):
-    pass
+    @staticmethod
+    def vars_for_template(player):
+        return screener_vars(player, 'comm')
 
 
 class CommTask(Page):

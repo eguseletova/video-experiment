@@ -4,6 +4,8 @@ from . import *
 
 class PlayerBot(Bot):
     def play_round(self):
+        if self.participant.attention_fails:
+            return  # screened out in the intro
         yield SubmissionMustFail(Demographics, dict(education=5, gender=2, shl=2))
         yield SubmissionMustFail(Demographics, dict(education=5, gender=2, shl=2, race_5=True, race_7=True))
         yield Demographics, dict(age='30', education=5, gender=4, gender_text='x', shl=2, race_5=True)

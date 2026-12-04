@@ -4,6 +4,8 @@ from . import *
 
 class PlayerBot(Bot):
     def play_round(self):
+        if self.participant.attention_fails:
+            return  # screened out in the intro
         yield Submission(JobPosting, check_html=False)
         yield Submission(ResumeInfo, check_html=False)
         yield Submission(VideoInstructions, check_html=False)
@@ -40,7 +42,7 @@ class PlayerBot(Bot):
         yield VideoName, dict(video_name='Alex')
         expect(C.PROMPT_SETS['fit']['a'], 'in', self.html)
         yield VideoA, dict(video_a_recorded=True, video_a_seconds=31.5, video_a_takes=1)
-        expect('Second Math Task', 'in', self.html)
+        expect('Math Skill II', 'in', self.html)
         for t in self.session.config['stage1_tasks']:
             expect(C.BADGES[t][1], 'in', self.html)
         yield Submission(ExtraTaskOffer, check_html=False)

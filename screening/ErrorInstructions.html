@@ -2,7 +2,7 @@
 {{ block title }}{{ endblock }}
 {{ block content }}
 <div style="max-width:900px; margin:0 auto; line-height:1.5;">
-<h3 style="margin: 0px 0px 18px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>Screener 2 out of 3: Error Detection Task</strong></h3>
+<h3 style="margin: 0px 0px 18px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>{{ if n_tasks > 1 }}Screener {{ screener_no }} out of {{ n_tasks }}: {{ endif }}Error Detection Task</strong></h3>
 
 <p>This screening task is designed to assess your attention to detail.<br />
 <br />
@@ -12,7 +12,7 @@ You will review<strong> 10 tables </strong>containing 1s and 0s. Your job is to 
 	<li>For each question, enter the number of 1s in the answer box below the corresponding table.&nbsp;There is no penalty for guessing.&nbsp;</li>
 	<li>You have <strong>2&nbsp;minutes</strong> to complete the task. You can see the remaining time in the upper right corner. All tables&nbsp;will appear on a single page.</li>
 </ul>
-&nbsp;
+{{ include "global/BadgeNote.html" }}
 
 <p><strong>Your Bonus Earnings</strong></p>
 <p>This part of the study may be randomly selected to determine your bonus payment. If this is the &ldquo;part-that-counts,&rdquo; you will receive <strong>$0.10 for each question you answer correctly on this task</strong>.&nbsp;<br />&nbsp;</p>

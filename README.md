@@ -15,7 +15,7 @@ Open http://localhost:8000/demo and use Google Chrome. The walk-through sessions
 
 Study-specific details are not stored in this repository. Set them as environment variables, or in a local `study.env` file (git-ignored):
 
-`PROLIFIC_COMPLETION_URL`, `CONSENT_INSTITUTIONS`, `CONSENT_STUDY_ID`, `CONSENT_SPONSOR`, `CONSENT_DISCLOSING_INSTITUTION`, `CONSENT_CONTACT_NAME`, `CONSENT_CONTACT_EMAIL`, `CONSENT_IRB_CONTACT`
+`PROLIFIC_COMPLETION_CODE`, `PROLIFIC_ATTENTION_FAIL_CODE`, `CONSENT_INSTITUTIONS`, `CONSENT_STUDY_ID`, `CONSENT_SPONSOR`, `CONSENT_DISCLOSING_INSTITUTION`, `CONSENT_CONTACT_NAME`, `CONSENT_CONTACT_EMAIL`, `CONSENT_IRB_CONTACT`
 
 Videos are uploaded to a Box folder if Box credentials are set (in a git-ignored `box.env`). See the top of `video_upload.py` for setup.
 

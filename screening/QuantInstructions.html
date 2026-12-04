@@ -2,9 +2,10 @@
 {{ block title }}{{ endblock }}
 {{ block content }}
 <div style="max-width:900px; margin:0 auto; line-height:1.5;">
-<h3 style="margin: 0px 0px 18px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>{{ if n_tasks > 1 }}Screener 1 out of {{ n_tasks }}: {{ endif }}Quantitative Analysis Task</strong></h3>
+<h3 style="margin: 0px 0px 18px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>{{ if n_tasks > 1 }}Screener {{ screener_no }} out of {{ n_tasks }}: {{ endif }}Quantitative Analysis Task</strong></h3>
 
 {{ include "screening/QuantRules.html" }}
+{{ include "global/BadgeNote.html" }}
 
 <h4 style="margin-top:10px; font-size:18px;">Practice</h4>
 <p>Say the hidden relationship (which you won't see in the real task) looks like this:</p>

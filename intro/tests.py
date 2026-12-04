@@ -9,6 +9,10 @@ class PlayerBot(Bot):
         yield AVCheck, dict(av_test_confirm='yes')
         yield Submission(Introduction, check_html=False)
         yield ProlificID, dict(prolific_id='TESTPID')
-        # first bot fails attention check 1 (not excluded: threshold is 2)
-        yield AttentionCheck1, dict(attention_check_1=5 if self.player.id_in_group > 1 else 1)
-        expect(self.player.attention_check_1_passed, self.player.id_in_group > 1)
+        # bot 2 fails attention check 1 -> screened out (AttentionFailed page, then stops)
+        fail = self.player.id_in_group == 2
+        yield AttentionCheck1, dict(attention_check_1=1 if fail else 5)
+        expect(self.player.attention_check_1_passed, not fail)
+        if fail:
+            expect('not been paying attention', 'in', self.html)
+            expect('0.30', 'in', self.html)

@@ -4,6 +4,8 @@ from . import *
 
 class PlayerBot(Bot):
     def play_round(self):
+        if self.participant.attention_fails:
+            return  # screened out in the intro
         yield Submission(Stage1Instructions, check_html=False)
         expect('240', 'in', self.html)
         multi = len(tasks(self.player)) > 1
@@ -41,7 +43,7 @@ class PlayerBot(Bot):
             yield CommTask, dict(comm_headline='Bonus + monitoring improves accuracy', comm_summary='...')
             yield CommBeliefs, dict(comm_belief_correct=8, comm_belief_pct=70)
         yield AttentionCheck2, dict(attention_check_2=2)
-        expect(self.participant.attention_fails, 1 if self.player.id_in_group == 1 else 0)
+        expect(self.participant.attention_fails, 0)
         yield Submission(EndStage1, check_html=False)
 
 

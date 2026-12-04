@@ -2,6 +2,7 @@ from otree.api import *
 import random
 import walkthrough
 import video_upload
+import badges
 from screening import optimization as opt
 
 doc = """
@@ -63,12 +64,7 @@ class C(BaseConstants):
     }
     # Badges on the participant's CV ('fit' version): one per completed task.
     # key: (icon, label, colour class). 'extra' = the optional second math task.
-    BADGES = {
-        'quant': ('🧮', 'Math Task', 'b-blue'),
-        'comm': ('✍️', 'Research Communication Task', 'b-green'),
-        'error': ('🔍', 'Accuracy Task', 'b-orange'),
-        'extra': ('⭐', 'Second Math Task', 'b-gold'),
-    }
+    BADGES = badges.BADGES  # see badges.py
     # MPL: price (USD) of sending one additional video, one row per price
     MPL_PRICES = [0.00, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 1.00]
     # Comprehension check: (field, question, choices, correct)
@@ -256,7 +252,7 @@ def video_list(player):
     return [dict(letter=l, upper=l.upper(), prompt=pr[l], n=i + 1) for i, l in enumerate(letters(player))]
 
 
-def badges(player, extra=False, new=False):
+def badge_list(player, extra=False, new=False):
     keys = [k for k in ['quant', 'comm', 'error'] if k in player.session.config.get('stage1_tasks', ['quant'])]
     if extra:
         keys.append('extra')
@@ -274,7 +270,7 @@ def profile_vars(player, extra=None, new=False):
         cv_quant=pv.get('quant_pct', 72),
         cv_error=pv.get('error_score', 8),
         badge_cv=is_fit(player),
-        badges=badges(player, extra, new),
+        badges=badge_list(player, extra, new),
     )
 
 
@@ -486,7 +482,8 @@ class ExtraTaskIntro(Page):
 
     @staticmethod
     def vars_for_template(player):
-        return dict(max_guesses=opt.max_guesses(player), time_words=opt.time_words(opt.round_seconds(player)))
+        return dict(max_guesses=opt.max_guesses(player), time_words=opt.time_words(opt.round_seconds(player)),
+                    **badges.badge_vars('extra'))
 
 
 class ExtraTask(Page):

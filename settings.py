@@ -12,8 +12,18 @@ if _env_file.exists():
             _k, _v = _line.split('=', 1)
             environ.setdefault(_k.strip(), _v.strip())
 
+def _prolific_url(code_var):
+    # Prolific completion codes (same for every pilot version): PROLIFIC_COMPLETION_CODE
+    # (finished the study) and PROLIFIC_ATTENTION_FAIL_CODE (failed an attention check)
+    code = environ.get(code_var)
+    if code:
+        return f'https://app.prolific.com/submissions/complete?cc={code}'
+    return environ.get('PROLIFIC_COMPLETION_URL', 'https://app.prolific.com/')
+
+
 STUDY = dict(
-    completion_url=environ.get('PROLIFIC_COMPLETION_URL', 'https://app.prolific.com/'),
+    completion_url=_prolific_url('PROLIFIC_COMPLETION_CODE'),
+    attention_fail_url=_prolific_url('PROLIFIC_ATTENTION_FAIL_CODE'),
     consent_institutions=environ.get('CONSENT_INSTITUTIONS', '[university names]'),
     consent_study_id=environ.get('CONSENT_STUDY_ID', '[IRB study number]'),
     consent_sponsor=environ.get('CONSENT_SPONSOR', '[sponsor]'),
@@ -32,8 +42,10 @@ COMMON = dict(
     # Changes with every deploy so browsers load the current scripts (cache busting)
     asset_version=(environ.get('RENDER_GIT_COMMIT') or str(int(__import__('time').time())))[:10],
     # Participants are screened out once they have failed this many attention checks
-    # (2 = must fail both; Prolific only allows rejections after 2 failed checks).
-    attention_fails_to_exclude=2,
+    # (1 = any failed check). They see the AttentionFailed page, are paid the amount
+    # below, and are sent to Prolific with the attention-fail completion code.
+    attention_fails_to_exclude=1,
+    attention_fail_payment='$0.30',
     # Anti-cheating: no copy/paste, screen blurs when the window loses focus, etc.
     anti_cheat=True,
     # Send each final video to the server -> Box (see video_upload.py).
