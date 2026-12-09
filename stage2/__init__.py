@@ -96,6 +96,7 @@ def creating_session(subsession: Subsession):
     for p in subsession.get_players():
         p.vt_mpl_selected = random.random() < prob
         p.vt_mpl_row = random.randint(1, len(C.VT_MPL_BONUSES))
+        p.hidden_score = bool(subsession.session.config.get('hidden_score', False))
         p.prompt_set = subsession.session.config.get('prompt_set', 'cv')
         if p.prompt_set == 'access':
             p.access_treatment = (subsession.session.config.get('access_treatment')
@@ -224,6 +225,14 @@ class Player(BasePlayer):
     vt_mpl_switch_bonus = models.FloatField(blank=True,
         doc='Video-side bonus at the first row where the task is chosen (None = always video).')
     final_choice = models.StringField(blank=True)
+    # Variant: the Math Skill II badge carries the second-task score, which the
+    # recruiter sees but the participant does not (session config 'hidden_score';
+    # in walk-through mode it can be switched on/off on the DemoToggle page).
+    hidden_score = models.BooleanField(
+        blank=True, label='Show the hidden-score version?',
+        choices=[[False, 'OFF: standard version'],
+                 [True, 'ON: Math Skill II badge shows a score the recruiter sees but the participant does not']],
+        widget=widgets.RadioSelect)
     choice_reason = models.LongStringField(label='Please explain why you made this choice.')
     # extra math task = one more Optimization round (function opt.EXTRA_FUNCTION)
     extra_function = models.StringField(blank=True)
@@ -283,7 +292,9 @@ def badge_list(player, extra=False, new=False):
     keys = [k for k in ['quant', 'comm', 'error'] if k in player.session.config.get('stage1_tasks', ['quant'])]
     if extra:
         keys.append('extra')
-    return [dict(icon=C.BADGES[k][0], label=C.BADGES[k][1], cls=C.BADGES[k][2], new=new and k == 'extra')
+    hidden = bool(player.field_maybe_none('hidden_score'))
+    return [dict(icon=C.BADGES[k][0], label=C.BADGES[k][1], cls=C.BADGES[k][2], new=new and k == 'extra',
+                 hidden_score=hidden and k == 'extra')
             for k in keys]
 
 
@@ -298,6 +309,10 @@ def profile_vars(player, extra=None, new=False):
         cv_error=pv.get('error_score', 8),
         badge_cv=is_fit(player),
         badges=badge_list(player, extra, new),
+        hidden_score=bool(player.field_maybe_none('hidden_score')),
+        walkthrough=walkthrough.is_on(player),
+        recruiter_score=(str(round(player.extra_score * 100)) if player.field_maybe_none('extra_score') is not None
+                         else '–'),
     )
 
 
@@ -483,6 +498,22 @@ class AdditionalVideoMPL(Page):
 
 
 # ---------- 'fit' version: offer, choice, extra math task, reason ----------
+class DemoToggle(Page):
+    """Walk-through only: switch the hidden-score variant on or off (for coauthors)."""
+    form_model = 'player'
+    form_fields = ['hidden_score']
+
+    @staticmethod
+    def is_displayed(player):
+        return is_fit(player) and walkthrough.is_on(player)
+
+
+class HiddenScoreInfo(Page):
+    @staticmethod
+    def is_displayed(player):
+        return is_fit(player) and bool(player.field_maybe_none('hidden_score'))
+
+
 class ExtraTaskOffer(Page):
     @staticmethod
     def is_displayed(player):
@@ -570,7 +601,7 @@ class ExtraTaskIntro(Page):
     @staticmethod
     def vars_for_template(player):
         return dict(max_guesses=opt.max_guesses(player), time_words=opt.time_words(opt.round_seconds(player)),
-                    **badges.badge_vars('extra'))
+                    hidden_score=bool(player.field_maybe_none('hidden_score')), **badges.badge_vars('extra'))
 
 
 class ExtraTask(Page):
@@ -642,7 +673,9 @@ page_sequence = [
     HireRanking,
     ChooseVideo,
     AdditionalVideoMPL,
+    DemoToggle,
     ExtraTaskOffer,
+    HiddenScoreInfo,
     SendChoice,
     VideoTaskMPL,
     VideoTaskMPLResult,

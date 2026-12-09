@@ -47,7 +47,11 @@ class PlayerBot(Bot):
         expect('Math Skill II', 'in', self.html)
         for t in self.session.config['stage1_tasks']:
             expect(C.BADGES[t][1], 'in', self.html)
+        if walkthrough.is_on(self.player):
+            yield DemoToggle, dict(hidden_score=True)
         yield Submission(ExtraTaskOffer, check_html=False)
+        if self.player.field_maybe_none('hidden_score'):
+            yield Submission(HiddenScoreInfo, check_html=False)
         yield SendChoice, dict(send_choice='task')
         bad = {f'vt_mpl_{i}': ('task' if i in (2, 5) else 'video') for i in range(1, 10)}
         yield SubmissionMustFail(VideoTaskMPL, bad)

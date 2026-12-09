@@ -15,7 +15,8 @@
       <div class="cv-medal"><span>{{ b.icon }}</span></div>
       <div class="cv-ribbons"><i></i><i></i></div>
       <div class="cv-badge-label">{{ b.label }}</div>
-      <div class="cv-badge-status">✓ Completed</div>
+      {{ if b.hidden_score }}<div class="cv-badge-status cv-badge-hidden">🔒 Score: visible to the recruiter only</div>
+      {{ else }}<div class="cv-badge-status">✓ Completed</div>{{ endif }}
     </div>
     {{ endfor }}
   </div>
@@ -42,6 +43,7 @@
   .cv-badge-label { margin-top:6px; font-weight:700; font-size:14px; color:#222; line-height:1.25; }
   .cv-badge-status { margin-top:4px; display:inline-block; font-size:12px; font-weight:600; color:#1b7a43;
                      background:#e6f6ec; border-radius:999px; padding:2px 9px; }
+  .cv-badge-hidden { color:#5b4b00; background:#fff4c2; }
   .b-blue   { --main:#5b7cfa; --light:#b9c8ff; --ring:#c9d4ff; }
   .b-green  { --main:#2fb38a; --light:#a6ecd4; --ring:#bfeedd; }
   .b-orange { --main:#f08a3c; --light:#ffd0a8; --ring:#ffdcbf; }

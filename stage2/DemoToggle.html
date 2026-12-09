@@ -1,0 +1,10 @@
+{{ extends "global/Page.html" }}
+{{ block title }}{{ endblock }}
+{{ block content }}
+<div style="max-width:900px; margin:0 auto; line-height:1.5; border:2px dashed #7c3aed; background:#f5f0ff; border-radius:10px; padding:18px 22px;">
+<h3 style="margin-top:0; color:#7c3aed;">Walk-through control (participants never see this page)</h3>
+<p>Choose which version to show for the rest of Stage 2. In the <strong>hidden-score version</strong>, the Math Skill II badge carries the participant's score on the second math task: the recruiter sees it, the participant does not. An extra page explains this.</p>
+{{ formfield 'hidden_score' }}
+</div>
+<div class="nav-row"><button id="NextButton" type="submit">&rarr;</button></div>
+{{ endblock }}

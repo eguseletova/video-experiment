@@ -1,0 +1,15 @@
+{{ extends "global/Page.html" }}
+{{ block title }}{{ endblock }}
+{{ block content }}
+<div style="max-width:900px; margin:0 auto; line-height:1.5;">
+<h2 style="margin: 0px 0px 16px; font-size: 24px; color: rgb(31, 59, 115); text-align: center;"><strong>Your Score Is Shown to the Recruiter</strong></h2>
+<p>If you complete the second math task, your <strong>Math Skill II</strong> badge will include your <strong>score</strong> on that task.</p>
+<ul>
+  <li>The <strong>recruiter will see your score</strong> on the badge.</li>
+  <li><strong>You will not see your score</strong>, neither now nor at the end of the study.</li>
+</ul>
+<p>If you send your video instead, you will not do the second math task and no score is shown.</p>
+</div>
+<div class="nav-row"><button id="NextButton" type="submit">&rarr;</button></div>
+{{ endblock }}
+{{ block scripts }}<script>enforceMinSeconds(5);</script>{{ endblock }}
