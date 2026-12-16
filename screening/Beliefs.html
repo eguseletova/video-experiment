@@ -46,6 +46,18 @@
 </div>
 {{ endif }}
 
+{{ if f_rank }}
+<div class="q-block">
+  <div class="q-text">Imagine you and 9 other randomly selected participants. Where do you think you rank on the <strong>{{ task }}</strong>? (1 = best, 10 = worst)</div>
+  <select name="{{ f_rank }}" class="q-select" required>
+    <option value=""></option>
+    <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+    <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+  </select>
+  {{ formfield_errors f_rank }}
+</div>
+{{ endif }}
+
 <div class="q-block">
   <div class="q-text">What percentage of participants working on the <strong>{{ task }}</strong>&nbsp;task do you think you outperformed?</div>
   <div class="q-slider">

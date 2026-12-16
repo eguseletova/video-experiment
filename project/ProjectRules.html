@@ -1,6 +1,6 @@
 <p><strong>The scenario:</strong> Dr. Lee's research team is studying a local bakery. As a Research Assistant, you will check the bakery's order log from one week and summarize it for the team.</p>
 <p>The project has <strong>{{ n }} multiple-choice questions</strong> in 3 steps. You have <strong>{{ minutes }}</strong>, and you may not get to every question. You earn <strong>{{ pay_each }}</strong> for each correct answer.</p>
-<p>For each step you complete, you get a badge on your CV:
-{{ for st in steps }}<span class="badge-chip {{ st.badge_cls }}">{{ st.badge_icon }} {{ st.badge_label }}</span> {{ endfor }}</p>
+<p style="margin-bottom:8px;">For each step you complete, you get a badge on your CV:</p>
+<p style="display:flex; gap:8px; flex-wrap:wrap; margin-top:0;">{{ for st in steps }}<span class="badge-chip {{ st.badge_cls }}">{{ st.badge_icon }} {{ st.badge_label }}</span>{{ endfor }}</p>
 <p>The recruiter will see your badges and your score on {{ k }} randomly chosen questions. You will not see your score.</p>
 {{ include "global/BadgeStyles.html" }}

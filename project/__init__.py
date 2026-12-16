@@ -109,11 +109,11 @@ class Player(BasePlayer):
     # beliefs about own performance (incentivized, binarized scoring rule)
     proj_belief_correct = models.IntegerField(
         label='Out of the 12 questions, how many do you think you answered correctly?',
-        choices=list(range(0, 13)), widget=widgets.RadioSelectHorizontal)
+        choices=list(range(0, 13)))
     proj_belief_rank = models.IntegerField(
         label='Imagine you and 9 other randomly selected participants. Where do you think you rank on the project? '
               '(1 = best, 10 = worst)',
-        choices=list(range(1, 11)), widget=widgets.RadioSelectHorizontal)
+        choices=list(range(1, 11)))
     proj_belief_pct = models.IntegerField(
         label='What percentage of participants do you think you outperformed on the project?', min=0, max=100)
     belief_pay_field = models.StringField()
@@ -236,10 +236,13 @@ class ProjectTask(Page):
 class ProjectBeliefs(Page):
     form_model = 'player'
     form_fields = ['proj_belief_correct', 'proj_belief_rank', 'proj_belief_pct']
+    template_name = 'screening/Beliefs.html'
 
     @staticmethod
     def vars_for_template(player):
-        return dict(n=data.N_ITEMS)
+        return dict(f_correct='proj_belief_correct', f_rank='proj_belief_rank', f_pct='proj_belief_pct',
+                    task='project', reader=False, optimization=False,
+                    n_q=data.N_ITEMS, q_range=list(range(data.N_ITEMS + 1)))
 
 
 class AttentionCheck2(Page):

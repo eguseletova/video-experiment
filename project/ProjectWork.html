@@ -16,7 +16,12 @@
   {{ endfor }}
 </div>
 
-<div class="pw-titles">{{ for st in steps }}<div class="pw-title" data-step="{{ st.i }}">Step {{ st.num }} of 3: {{ st.title }}</div>{{ endfor }}</div>
+<div class="pw-titles">{{ for st in steps }}<div class="pw-title" data-step="{{ st.i }}">
+  <div class="pw-title-h">Step {{ st.num }} of 3: {{ st.title }}</div>
+  <p class="pw-step-intro">{{ st.intro|safe }}</p>
+  <p class="pw-step-badge">Answer all {{ st.n_items }} questions in this step to earn the
+    <span class="badge-chip {{ st.badge_cls }}">{{ st.badge_icon }} {{ st.badge_label }}</span> badge.</p>
+</div>{{ endfor }}</div>
 
 <div class="pw-wrap">
   <div class="pw-table-col">
@@ -32,9 +37,6 @@
   <div class="pw-q-col">
     {{ for st in steps }}
     <div class="pw-step" data-step="{{ st.i }}">
-      <p class="pw-step-intro">{{ st.intro|safe }}</p>
-      <p class="pw-step-badge">Answer all {{ st.n_items }} questions in this step to earn the
-        <span class="badge-chip {{ st.badge_cls }}">{{ st.badge_icon }} {{ st.badge_label }}</span> badge.</p>
       {{ for it in st.questions }}
       <div class="pw-q" data-item-step="{{ st.i }}" data-kind="{{ it.kind }}">
         <div class="pw-q-text"><span class="pw-q-n">{{ it.n }}</span>{{ it.text|safe }}</div>
@@ -69,12 +71,13 @@
   .pw-table th, .pw-table td { border:1px solid #d9dde6; padding:4px 7px; text-align:left; }
   .pw-table th { background:#f1f4fa; }
   .pw-table tbody tr:nth-child(even) { background:#fafbfd; }
-  .pw-title { display:none; font-size:20px; font-weight:700; color:#1f3b73; padding:0 0 10px; margin:0 0 20px; border-bottom:2px solid #e3e6ee; }
+  .pw-title { display:none; padding:0 0 6px; margin:0 0 22px; border-bottom:2px solid #e3e6ee; }
+  .pw-title-h { font-size:20px; font-weight:700; color:#1f3b73; margin-bottom:8px; }
   .pw-title.active { display:block; }
   .pw-step { display:none; }
   .pw-step.active { display:block; }
-  .pw-step-intro { margin:0 0 12px; }
-  .pw-step-badge { margin:0 0 18px; }
+  .pw-step-intro { margin:0 0 8px; }
+  .pw-step-badge { margin:0 0 10px; }
   .pw-q { border:1px solid #e3e6ee; border-radius:8px; padding:14px 16px; margin-bottom:16px; }
   .pw-q-text { margin-bottom:10px; }
   .pw-q-n { background:#1e40af; color:#fff; border-radius:999px; width:26px; height:26px; display:inline-flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; margin-right:10px; }
