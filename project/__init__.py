@@ -29,6 +29,15 @@ def project_seconds(player):
     return player.session.config.get('project_seconds', 600)
 
 
+def pay_per_correct(player):
+    return player.session.config.get('project_pay_per_correct', 0.10)
+
+
+def pay_vars(player):
+    r = pay_per_correct(player)
+    return dict(pay_each=f'${r:.2f}', pay_max=f'${r * data.N_ITEMS:.2f}')
+
+
 def signal_k(player):
     return player.session.config.get('signal_items', 3)
 
@@ -79,6 +88,7 @@ class Player(BasePlayer):
     q11 = answer_field(11); q12 = answer_field(12)
     project_score = models.IntegerField(blank=True)
     project_answered = models.IntegerField(blank=True)
+    project_bonus = models.CurrencyField(blank=True, doc='score x project_pay_per_correct (answers at the end of the 10 minutes)')
     project_steps_done = models.StringField(blank=True)
     project_timed_out = models.BooleanField(blank=True)
     project_focus_lost = models.IntegerField(blank=True)
@@ -159,7 +169,7 @@ class ProjectIntro(Page):
     @staticmethod
     def vars_for_template(player):
         return dict(minutes=minutes_text(project_seconds(player)), k=signal_k(player), n=data.N_ITEMS,
-                    steps=work_vars([None] * data.N_ITEMS)['steps'])
+                    steps=work_vars([None] * data.N_ITEMS)['steps'], **pay_vars(player))
 
 
 class ProjectComprehension(Page):
@@ -169,7 +179,7 @@ class ProjectComprehension(Page):
     @staticmethod
     def vars_for_template(player):
         return dict(minutes=minutes_text(project_seconds(player)), k=signal_k(player), n=data.N_ITEMS,
-                    steps=work_vars([None] * data.N_ITEMS)['steps'])
+                    steps=work_vars([None] * data.N_ITEMS)['steps'], **pay_vars(player))
 
     @staticmethod
     def error_message(player, values):
@@ -201,6 +211,7 @@ class ProjectTask(Page):
         answers = [player.field_maybe_none(f) for f in Q_FIELDS]
         player.project_score = data.score(answers)
         player.project_answered = data.n_answered(answers)
+        player.project_bonus = player.project_score * pay_per_correct(player)
         player.project_steps_done = ','.join(data.steps_done(answers))
         player.project_timed_out = bool(timeout_happened)
         record_answers(player, answers)

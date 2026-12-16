@@ -80,6 +80,7 @@ COMMON = dict(
     # recruiter sees (10 = full score).
     project_seconds=600,
     project_extra_seconds=300,
+    project_pay_per_correct=0.10,  # bonus per correct project answer (10-minute answers only)
     signal_items=3,
 )
 

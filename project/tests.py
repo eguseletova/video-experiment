@@ -1,4 +1,4 @@
-from otree.api import Bot, Submission, SubmissionMustFail, expect
+from otree.api import cu, Bot, Submission, SubmissionMustFail, expect
 from . import *
 
 
@@ -19,6 +19,7 @@ class PlayerBot(Bot):
         yield ProjectTask, {**answers, 'project_focus_lost': 0, 'project_copy_paste': 0}
         expect(self.player.project_score, 6)
         expect(self.player.project_answered, 6)
+        expect(self.player.project_bonus, cu(0.6))
         expect(self.player.project_steps_done, 'p_analysis')
         expect(len(self.player.signal_items.split(',')), self.session.config['signal_items'])
         yield ProjectBeliefs, dict(proj_belief_correct=7, proj_belief_pct=60)
