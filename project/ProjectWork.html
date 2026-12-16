@@ -22,9 +22,8 @@
   <div class="pw-table-col">
     <div class="pw-caption">Riverside Bakery: order log for one week</div>
     <table class="pw-table">
-      <thead><tr><th title="Tick rows for question 1">Tick</th>{{ for c in columns }}<th>{{ c }}</th>{{ endfor }}</tr></thead>
-      <tbody>{{ for r in rows }}<tr class="{{ if r.flagged }}flagged{{ endif }}">
-        <td class="pw-flag"><input type="checkbox" class="pw-flag-box" value="{{ r.idx }}"{{ if r.flagged }} checked{{ endif }}></td>
+      <thead><tr>{{ for c in columns }}<th>{{ c }}</th>{{ endfor }}</tr></thead>
+      <tbody>{{ for r in rows }}<tr>
         <td>{{ r.order }}</td><td>{{ r.day }}</td><td>{{ r.item }}</td><td>{{ r.qty }}</td><td>{{ r.price }}</td><td>{{ r.total }}</td>
       </tr>{{ endfor }}</tbody>
     </table>
@@ -39,14 +38,7 @@
       {{ for it in st.questions }}
       <div class="pw-q" data-item-step="{{ st.i }}" data-kind="{{ it.kind }}">
         <div class="pw-q-text"><span class="pw-q-n">{{ it.n }}</span>{{ it.text|safe }}</div>
-        {{ if it.kind == 'mc' }}
-          {{ for o in it.options }}<label class="pw-opt"><input type="radio" name="{{ it.field }}" value="{{ o.i }}"{{ if o.checked }} checked{{ endif }}> {{ o.text }}</label>{{ endfor }}
-        {{ else }}{{ if it.kind == 'num' }}
-          <input type="text" inputmode="decimal" autocomplete="off" name="{{ it.field }}" value="{{ it.value }}" class="pw-input">
-        {{ else }}
-          <div class="pw-flag-summary">Rows ticked: <span id="flagSummary">none</span></div>
-          <input type="hidden" name="{{ flag_field }}" id="flagField" value="{{ flag_value }}">
-        {{ endif }}{{ endif }}
+        {{ for o in it.options }}<label class="pw-opt"><input type="radio" name="{{ it.field }}" value="{{ o.i }}"{{ if o.checked }} checked{{ endif }}> {{ o.text }}</label>{{ endfor }}
       </div>
       {{ endfor }}
       <div class="pw-step-nav">
@@ -77,9 +69,6 @@
   .pw-table th, .pw-table td { border:1px solid #d9dde6; padding:4px 7px; text-align:left; }
   .pw-table th { background:#f1f4fa; }
   .pw-table tbody tr:nth-child(even) { background:#fafbfd; }
-  .pw-table tbody tr.flagged, .pw-table tbody tr.flagged:nth-child(even) { background:#ffe9e6; }
-  .pw-flag { text-align:center !important; width:40px; }
-  .pw-flag-box { cursor:pointer; width:17px; height:17px; }
   .pw-title { display:none; font-size:20px; font-weight:700; color:#1f3b73; padding:0 0 10px; margin:0 0 20px; border-bottom:2px solid #e3e6ee; }
   .pw-title.active { display:block; }
   .pw-step { display:none; }
@@ -89,7 +78,6 @@
   .pw-q { border:1px solid #e3e6ee; border-radius:8px; padding:14px 16px; margin-bottom:16px; }
   .pw-q-text { margin-bottom:10px; }
   .pw-q-n { background:#1e40af; color:#fff; border-radius:999px; width:26px; height:26px; display:inline-flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; margin-right:10px; }
-  .pw-input { width:150px; font-size:18px; padding:5px 8px; }
   .pw-opt { display:block; margin:6px 0; cursor:pointer; }
   .pw-step-nav { display:flex; justify-content:space-between; align-items:center; margin-top:20px; }
   .pw-nav-btn { border:1px solid #1e40af; color:#1e40af; background:#fff; border-radius:8px; padding:8px 16px; cursor:pointer; font:inherit; }
@@ -113,27 +101,8 @@
     b.addEventListener('click', function () { show(+b.dataset.go + (+b.dataset.dir)); });
   });
 
-  // question 1: ticked rows -> hidden field
-  var flagField = document.getElementById('flagField'), flagSummary = document.getElementById('flagSummary');
-  function syncFlags() {
-    var on = [], orders = [];
-    document.querySelectorAll('.pw-flag-box').forEach(function (b) {
-      b.closest('tr').classList.toggle('flagged', b.checked);
-      if (b.checked) { on.push(b.value); orders.push(b.closest('tr').children[1].textContent); }
-    });
-    if (flagField) flagField.value = on.join(',');
-    if (flagSummary) flagSummary.textContent = orders.length ? 'orders ' + orders.join(', ') : 'none';
-    progress();
-  }
-
   // answered questions per step (for the tabs)
-  function answered(q) {
-    var k = q.dataset.kind;
-    if (k === 'mc') return !!q.querySelector('input:checked');
-    if (k === 'flags') return !!(flagField && flagField.value);
-    var v = q.querySelector('input').value.replace(/[$%,\s]/g, '');
-    return v !== '' && !isNaN(+v);
-  }
+  function answered(q) { return !!q.querySelector('input:checked'); }
   function progress() {
     document.querySelectorAll('[data-prog]').forEach(function (el) {
       var qs = document.querySelectorAll('.pw-q[data-item-step="' + el.dataset.prog + '"]'), n = 0;
@@ -142,15 +111,8 @@
       el.classList.toggle('done', n === qs.length);
     });
   }
-  document.querySelectorAll('.pw-flag-box').forEach(function (b) { b.addEventListener('change', syncFlags); });
-  document.querySelectorAll('.pw-q-col input').forEach(function (i) {
-    i.addEventListener('input', progress); i.addEventListener('change', progress);
-  });
-  // Enter in a text box should not submit the whole project
-  document.querySelectorAll('.pw-input').forEach(function (i) {
-    i.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
-  });
-  syncFlags();
+  document.querySelectorAll('.pw-q-col input').forEach(function (i) { i.addEventListener('change', progress); });
+  progress();
   show(0);
 })();
 </script>

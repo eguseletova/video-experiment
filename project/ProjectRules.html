@@ -1,17 +1,6 @@
-<div class="proj-rules">
-  <p style="margin-top:0;"><strong>The scenario:</strong> Dr. Lee's research team is studying small businesses. A local bakery shared its order log from one week. As a Research Assistant, you will check the data and summarize it for the team.</p>
-  <p>The project has <strong>3 steps</strong> with <strong>{{ n }} questions</strong> in total. For each step you complete (all of its questions answered), you receive a badge on your CV:</p>
-  <ul>
-    {{ for st in steps }}<li><strong>Step {{ st.num }}: {{ st.title }}</strong> &rarr; <span class="badge-chip {{ st.badge_cls }}">{{ st.badge_icon }} {{ st.badge_label }}</span></li>{{ endfor }}
-  </ul>
-  <ul>
-    <li>You have <strong>{{ minutes }}</strong>. The project is long, so you may not finish everything. When time is up, the page moves on automatically with the answers you have entered.</li>
-    <li><strong>Bonus:</strong> you earn <strong>{{ pay_each }}</strong> for each correct answer (up to {{ pay_max }}), based on your answers when the {{ minutes }} are up.</li>
-    <li>The recruiter will see your badges and your <strong>score on {{ k }} of the {{ n }} questions</strong>, chosen at random. You will <strong>not</strong> see your score or which questions were chosen.</li>
-  </ul>
-</div>
+<p><strong>The scenario:</strong> Dr. Lee's research team is studying a local bakery. As a Research Assistant, you will check the bakery's order log from one week and summarize it for the team.</p>
+<p>The project has <strong>{{ n }} multiple-choice questions</strong> in 3 steps. You have <strong>{{ minutes }}</strong>, and you may not get to every question. You earn <strong>{{ pay_each }}</strong> for each correct answer.</p>
+<p>For each step you complete, you get a badge on your CV:
+{{ for st in steps }}<span class="badge-chip {{ st.badge_cls }}">{{ st.badge_icon }} {{ st.badge_label }}</span> {{ endfor }}</p>
+<p>The recruiter will see your badges and your score on {{ k }} randomly chosen questions. You will not see your score.</p>
 {{ include "global/BadgeStyles.html" }}
-<style>
-  .proj-rules { background:#f5f9ff; border:1px solid #d6e4ff; border-left:6px solid #4a90e2; border-radius:8px; padding:14px 18px; margin:0 0 18px; }
-  .proj-rules ul { padding-left:22px; } .proj-rules li { margin:6px 0; }
-</style>

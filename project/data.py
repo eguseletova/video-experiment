@@ -1,19 +1,20 @@
 """
 The work-sample project: a research team studies a small bakery; the participant
 (as a Research Assistant) checks and summarizes one week of the bakery's orders.
-Three steps (each earns a completion badge on the CV), 12 questions in total.
-Numbers are small so everything can be done without a calculator.
-All answers are computed from the table below, so they always match it.
+Three steps (each earns a completion badge on the CV), 12 multiple-choice
+questions in total. The questions are independent of each other (no answer
+depends on another one) and of similar difficulty: each needs one look-up or
+one small calculation in the table. Numbers are small (no calculator needed).
+Correct answers are computed from the table below, so they always match it.
 
-Problems planted in the order log (for step 1):
-- three rows whose Total is not Quantity x Price (orders 1006, 1012, 1016)
+Problems planted in the order log (used by step 1):
+- rows whose Total is not Quantity x Price (orders 1006, 1012, 1016)
 - one order entered twice (order 1008)
 - one row with a missing Item (order 1015; its price shows it is a croissant)
 """
 import random
 
 PRICES = {'Cookie': 1, 'Muffin': 2, 'Croissant': 3, 'Sandwich': 5}   # all different: price identifies the item
-DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 WEEKEND = ('Saturday', 'Sunday')
 
 # The 20 real orders: (order, day, item, quantity, total as written in the log or None if correct)
@@ -34,160 +35,117 @@ MISSING_ITEM = 1015       # Item left blank in the log
 
 ORDERS = [dict(order=o, day=d, item=i, qty=q, price=PRICES[i], total=q * PRICES[i]) for o, d, i, q, _ in _ORDERS]
 
-# The log as shown (21 rows). 'idx' (1-21) identifies a row, e.g. for the flags in question 1.
+# The log as shown (21 rows)
 _log = []
 for o, d, i, q, t in _ORDERS:
     _log.append(dict(order=o, day=d, item='' if o == MISSING_ITEM else i, qty=q, price=PRICES[i],
                      total=t if t is not None else q * PRICES[i]))
     if o == 1012:
         _log.append(dict(next(r for r in _log if r['order'] == DUPLICATE)))
-ROWS = [dict(r, idx=k + 1) for k, r in enumerate(_log)]
+ROWS = _log
 COLUMNS = ['Order', 'Day', 'Item', 'Quantity', 'Price ($)', 'Total ($)']
 
-# ---------- facts computed from the (cleaned) data ----------
-WRONG_ROWS = [r['idx'] for r in ROWS if r['total'] != r['qty'] * r['price']]
-_wrong_orders = sorted({r['order'] for r in ROWS if r['idx'] in WRONG_ROWS})
-_qty = {i: sum(r['qty'] for r in ORDERS if r['item'] == i) for i in PRICES}
-_rev = {i: sum(r['total'] for r in ORDERS if r['item'] == i) for i in PRICES}
-_by_day = {d: sum(1 for r in ORDERS if r['day'] == d) for d in DAYS}
-_busiest = max(DAYS, key=_by_day.get)
-_second = sorted(DAYS, key=_by_day.get)[-2]
-_weekend_pct = 100 * sum(1 for r in ORDERS if r['day'] in WEEKEND) // len(ORDERS)
-_total_qty = sum(r['qty'] for r in ORDERS)
-_rev_rank = sorted(PRICES, key=_rev.get, reverse=True)
-_top_qty = max(_qty, key=_qty.get)
 
-assert len(WRONG_ROWS) == 3 and len(ROWS) == 21 and len(ORDERS) == 20
-assert sorted(_by_day.values())[-1] > sorted(_by_day.values())[-2]            # unique busiest day
-assert len(set(_rev.values())) == 4 and _top_qty != _rev_rank[0]             # clear revenue ranking; q10 non-trivial
-assert (100 * sum(1 for r in ORDERS if r['day'] in WEEKEND)) % len(ORDERS) == 0  # whole-number percentage
-assert _total_qty % 2 == 0                                                   # average has exactly one decimal
+def _row(order):
+    return next(r for r in ORDERS if r['order'] == order)
 
 
-def _lc(item):
-    return item.lower() + ('es' if item.endswith('ch') else 's')
+# ---------- facts for the questions (each from a part of the table with no planted problem
+# unless the question is about that problem) ----------
+_wrong = {r['order'] for r in ROWS if r['total'] != r['qty'] * r['price']}
+_weekend_muffins = sum(r['qty'] for r in ORDERS if r['item'] == 'Muffin' and r['day'] in WEEKEND)
+_sunday = [r['qty'] for r in ORDERS if r['day'] == 'Sunday']
+_cookies = [r['qty'] for r in ORDERS if r['item'] == 'Cookie']
+_first5 = sum(r['total'] for r in ROWS[:5])
+_by_day = {}
+for r in ROWS:
+    _by_day[r['day']] = _by_day.get(r['day'], 0) + 1
+_tuesday = [r for r in ORDERS if r['day'] == 'Tuesday']
 
+assert _wrong == {1006, 1012, 1016} and len(ROWS) == 21
+assert all(r['total'] == r['qty'] * r['price'] for r in ROWS[:5])           # q8 uses clean rows
+assert all(r['order'] not in _wrong for r in ORDERS if r['day'] == 'Tuesday')  # q12 uses clean rows
+assert max(_by_day, key=_by_day.get) == 'Saturday' and _by_day['Saturday'] == 6
 
-# ---------- the steps and their 12 questions ----------
-# kind: 'flags' = rows ticked in the table, 'num' = number typed (tol = allowed difference),
-#       'mc' = multiple choice (answer = index of the correct option)
+# ---------- the steps and their 12 questions (all multiple choice; answer = index of the correct option) ----------
 STEPS = [
     dict(key='p_analysis', title='Check the data',
          intro='Dr. Lee\'s team received the bakery\'s order log. Before anyone can analyze it, '
                'the data needs to be checked for mistakes.'),
     dict(key='p_stats', title='Summary statistics',
-         intro='The team now needs a few numbers for the report. Use the <strong>cleaned</strong> data: '
-               'count the order that was entered twice only once, use the correct totals '
-               '(Quantity &times; Price), and include the row with the missing item.'),
+         intro='The team needs a few numbers for its report.'),
     dict(key='p_comm', title='Report to Dr. Lee',
          intro='Dr. Lee is writing up the findings and asks you to check a few statements.'),
 ]
 
 ITEMS = [
     # ----- step 1: Data Analysis -----
-    dict(step=0, kind='flags',
-         text='In the table, tick every row where the Total is <strong>not</strong> equal to '
-              'Quantity &times; Price.',
-         answer=WRONG_ROWS),
-    dict(step=0, kind='num', tol=0,
-         text='What should the correct Total for order 1016 be (in $)?',
-         answer=next(r['total'] for r in ORDERS if r['order'] == 1016)),
-    dict(step=0, kind='num', tol=0,
-         text='One order was entered twice. What is its order number?',
-         answer=DUPLICATE),
-    dict(step=0, kind='mc',
-         text=f'The Item is missing for order {MISSING_ITEM}. Which item was it?',
-         options=list(PRICES),
-         answer=list(PRICES).index(next(r['item'] for r in ORDERS if r['order'] == MISSING_ITEM))),
+    dict(step=0, text='The Total for order 1006 is wrong. What should it be?',
+         options=['$7', f'${_row(1006)["total"]}', '$12', '$14'], answer=1),
+    dict(step=0, text='Which of these orders has a Total that is <strong>not</strong> equal to Quantity &times; Price?',
+         options=['1004', '1017', '1012', '1019'], answer=2),
+    dict(step=0, text='One order was entered twice. Which one?',
+         options=['1003', str(DUPLICATE), '1013', '1018'], answer=1),
+    dict(step=0, text=f'The Item is missing for order {MISSING_ITEM}. Which item was it?',
+         options=list(PRICES), answer=list(PRICES).index(_row(MISSING_ITEM)['item'])),
     # ----- step 2: Statistics -----
-    dict(step=1, kind='num', tol=0,
-         text='How many croissants were sold during the week?',
-         answer=_qty['Croissant']),
-    dict(step=1, kind='num', tol=0,
-         text='What was the bakery\'s total revenue for the week (in $)?',
-         answer=sum(_rev.values())),
-    dict(step=1, kind='num', tol=0.5,
-         text='What percentage of the orders were placed on the weekend (Saturday or Sunday)?',
-         answer=_weekend_pct),
-    dict(step=1, kind='num', tol=0.05,
-         text='What was the average quantity per order? Give one decimal place.',
-         answer=_total_qty / len(ORDERS)),
+    dict(step=1, text='How many muffins were sold on the weekend (Saturday and Sunday)?',
+         options=['7', '12', str(_weekend_muffins), '18'], answer=2),
+    dict(step=1, text='What was the average quantity of the Sunday orders?',
+         options=['4.8', f'{sum(_sunday) / len(_sunday):.1f}', '5.6', '6.5'], answer=1),
+    dict(step=1, text='What share of the cookie orders had a quantity of 10 or more?',
+         options=['25%', f'{round(100 * sum(q >= 10 for q in _cookies) / len(_cookies))}%', '75%', '100%'], answer=1),
+    dict(step=1, text='What is the combined Total of the first five orders (1001 to 1005)?',
+         options=['$46', '$48', f'${_first5}', '$58'], answer=2),
     # ----- step 3: Communication -----
-    dict(step=2, kind='mc',
-         text='Which sentence about the week is correct?',
-         options=[f'{_busiest} was the busiest day, with {_by_day[_busiest]} orders.',
-                  f'{_second} was the busiest day, with {_by_day[_busiest]} orders.',
-                  f'{_busiest} was the busiest day, with {_by_day[_busiest] + 1} orders.',
+    dict(step=2, text='Which sentence about the week is correct?',
+         options=[f'Saturday was the busiest day, with {_by_day["Saturday"]} orders.',
+                  f'Sunday was the busiest day, with {_by_day["Saturday"]} orders.',
+                  f'Saturday was the busiest day, with {_by_day["Saturday"] + 1} orders.',
                   'Every day of the week had about the same number of orders.'],
          answer=0),
-    dict(step=2, kind='mc',
-         text=f'A teammate wrote: <em>"We sold more {_lc(_top_qty)} than anything else, so {_lc(_top_qty)} '
-              f'brought in the most money."</em> Which reply is correct?',
+    dict(step=2, text='A teammate wrote: <em>"We sold more cookies than anything else, so cookies brought in '
+                      'the most money."</em> Which reply is correct?',
          options=['That is right: the item that sells the most always brings in the most money.',
-                  f'That is wrong: we sold the most {_lc(_top_qty)}, but {_lc(_rev_rank[0])} brought in the '
-                  f'most money (${_rev[_rev_rank[0]]}) because they cost more.',
-                  f'That is wrong: {_lc(_rev_rank[1])} brought in the most money.',
-                  'We cannot tell from this data.'],
-         answer=1),
-    dict(step=2, kind='mc',
-         text='Which statement can the team support with this data?',
+                  'That is wrong: croissants were sold more often than cookies.',
+                  'We cannot tell from this data.',
+                  'That is wrong: we sold the most cookies, but sandwiches brought in more money because they cost more.'],
+         answer=3),
+    dict(step=2, text='Which statement can the team support with this data?',
          options=['Customers order more on weekends because they have more free time.',
-                  f'Weekend orders made up {_weekend_pct}% of this week\'s orders.',
                   'The bakery gets more orders on weekends in every week of the year.',
-                  f'{_lc(_rev_rank[0]).capitalize()} are the customers\' favorite item.'],
+                  'This week, more orders were placed on Saturday than on Monday and Tuesday combined.',
+                  'Sandwiches are the customers\' favorite item.'],
+         answer=2),
+    dict(step=2, text='Which sentence correctly describes Tuesday?',
+         options=['Tuesday had 3 orders, for $22 in total.',
+                  f'Tuesday had 2 orders: {_tuesday[0]["qty"]} sandwiches and {_tuesday[1]["qty"]} cookies, '
+                  f'for ${sum(r["total"] for r in _tuesday)} in total.',
+                  'Tuesday had 2 orders: 2 croissants and 12 cookies, for $18 in total.',
+                  'Tuesday had 2 orders: 2 sandwiches and 12 cookies, for $24 in total.'],
          answer=1),
-    dict(step=2, kind='mc',
-         text='Which note to Dr. Lee correctly describes how you cleaned the data?',
-         options=[f'I removed 1 duplicate order, corrected {len(WRONG_ROWS)} wrong totals and filled in 1 missing item.',
-                  f'I removed 2 duplicate orders and corrected {len(WRONG_ROWS)} wrong totals.',
-                  f'I removed 1 duplicate order, corrected {len(WRONG_ROWS) - 1} wrong totals and filled in 1 missing item.',
-                  'The data had no problems, so I did not change anything.'],
-         answer=0),
 ]
 N_ITEMS = len(ITEMS)
 assert N_ITEMS == 12
+assert _by_day['Saturday'] > _by_day['Monday'] + _by_day['Tuesday']          # q11
 for k, it in enumerate(ITEMS):
     it['n'] = k + 1
+    it['kind'] = 'mc'
+    assert len(set(it['options'])) == 4
 for s, st in enumerate(STEPS):
     st['items'] = [it['n'] for it in ITEMS if it['step'] == s]
 
 
-def parse_flags(raw):
-    try:
-        return sorted({int(x) for x in str(raw or '').split(',') if x.strip()})
-    except ValueError:
-        return []
-
-
-def _number(raw):
-    try:
-        return float(str(raw).replace('$', '').replace('%', '').replace(',', '').strip())
-    except ValueError:
-        return None
-
-
 def is_answered(item, raw):
-    """Counts towards completing a step (any real attempt, right or wrong)."""
-    if raw is None or str(raw).strip() == '':
-        return False
-    if item['kind'] == 'flags':
-        return bool(parse_flags(raw))
-    if item['kind'] == 'num':
-        return _number(raw) is not None
-    return True
+    """Counts towards completing a step (any choice, right or wrong)."""
+    return raw is not None and str(raw).strip() != ''
 
 
 def is_correct(item, raw):
-    if not is_answered(item, raw):
+    try:
+        return int(raw) == item['answer']
+    except (TypeError, ValueError):
         return False
-    if item['kind'] == 'flags':
-        return parse_flags(raw) == sorted(item['answer'])
-    if item['kind'] == 'mc':
-        try:
-            return int(raw) == item['answer']
-        except (TypeError, ValueError):
-            return False
-    return abs(_number(raw) - item['answer']) <= item['tol'] + 1e-9
 
 
 def score(answers):

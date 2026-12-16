@@ -55,7 +55,7 @@ def creating_session(subsession: Subsession):
         p.signal_items = ','.join(str(i) for i in data.draw_signal_items(signal_k(p)))
         p.participant.vars['signal_items'] = [int(i) for i in p.signal_items.split(',')]
         # belief incentive: which belief question pays, and the uniform draw u
-        p.belief_pay_field = random.choice(['proj_belief_correct', 'proj_belief_pct'])
+        p.belief_pay_field = random.choice(['proj_belief_correct', 'proj_belief_rank', 'proj_belief_pct'])
         p.belief_pay_draw = round(random.random(), 6)
         p.prolific_since = random.randint(2019, 2024)
 
@@ -92,8 +92,7 @@ class Player(BasePlayer):
         widget=widgets.RadioSelect)
     pc_failed_attempts = models.IntegerField(initial=0)
 
-    # project answers (as typed) after the timed project, and the score (0-12);
-    # q1 = ticked table rows, e.g. "6,12,17"
+    # project answers (index of the chosen option) after the timed project, and the score (0-12)
     q1 = answer_field(1); q2 = answer_field(2); q3 = answer_field(3); q4 = answer_field(4); q5 = answer_field(5)
     q6 = answer_field(6); q7 = answer_field(7); q8 = answer_field(8); q9 = answer_field(9); q10 = answer_field(10)
     q11 = answer_field(11); q12 = answer_field(12)
@@ -110,7 +109,11 @@ class Player(BasePlayer):
     # beliefs about own performance (incentivized, binarized scoring rule)
     proj_belief_correct = models.IntegerField(
         label='Out of the 12 questions, how many do you think you answered correctly?',
-        choices=list(range(0, 13)))
+        choices=list(range(0, 13)), widget=widgets.RadioSelectHorizontal)
+    proj_belief_rank = models.IntegerField(
+        label='Imagine you and 9 other randomly selected participants. Where do you think you rank on the project? '
+              '(1 = best, 10 = worst)',
+        choices=list(range(1, 11)), widget=widgets.RadioSelectHorizontal)
     proj_belief_pct = models.IntegerField(
         label='What percentage of participants do you think you outperformed on the project?', min=0, max=100)
     belief_pay_field = models.StringField()
@@ -137,7 +140,6 @@ def pc_minutes_choices(player):
 
 def work_vars(answers, field_prefix='q'):
     """Table, steps and questions for project/ProjectWork.html, with answers filled in."""
-    flagged = data.parse_flags(answers[0])
     items = []
     for it, a in zip(data.ITEMS, answers):
         items.append(dict(n=it['n'], step=it['step'], text=it['text'], kind=it['kind'],
@@ -150,9 +152,7 @@ def work_vars(answers, field_prefix='q'):
         steps.append(dict(i=s, num=s + 1, title=st['title'], intro=st['intro'], badge_icon=icon,
                           badge_label=label, badge_cls=cls, n_items=len(st['items']), last=s == len(data.STEPS) - 1,
                           questions=[x for x in items if x['step'] == s]))
-    rows = [dict(r, flagged=r['idx'] in flagged) for r in data.ROWS]
-    return dict(rows=rows, columns=data.COLUMNS, steps=steps, flag_field=f'{field_prefix}1',
-                flag_value=answers[0] or '', n_items=data.N_ITEMS)
+    return dict(rows=data.ROWS, columns=data.COLUMNS, steps=steps, n_items=data.N_ITEMS)
 
 
 def record_answers(player, answers):
@@ -235,13 +235,11 @@ class ProjectTask(Page):
 
 class ProjectBeliefs(Page):
     form_model = 'player'
-    form_fields = ['proj_belief_correct', 'proj_belief_pct']
-    template_name = 'screening/Beliefs.html'
+    form_fields = ['proj_belief_correct', 'proj_belief_rank', 'proj_belief_pct']
 
     @staticmethod
     def vars_for_template(player):
-        return dict(f_correct='proj_belief_correct', f_pct='proj_belief_pct', task='project',
-                    reader=False, optimization=False, n_q=data.N_ITEMS, q_range=list(range(data.N_ITEMS + 1)))
+        return dict(n=data.N_ITEMS)
 
 
 class AttentionCheck2(Page):

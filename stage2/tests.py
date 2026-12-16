@@ -1,5 +1,6 @@
 from otree.api import Bot, Submission, SubmissionMustFail, expect
 from . import *
+from project import data as pdata
 
 
 class PlayerBot(Bot):
@@ -54,8 +55,7 @@ class PlayerBot(Bot):
             yield Submission(VideoTaskMPLResult, check_html=False)
         if self.player.final_choice == 'task':
             # complete all 12 answers correctly in the extra time
-            full = {'f_q1': '6,12,17', 'f_q2': '$30', 'f_q3': '1008', 'f_q4': '2', 'f_q5': '25', 'f_q6': '248',
-                    'f_q7': '55%', 'f_q8': '5.2', 'f_q9': '0', 'f_q10': '1', 'f_q11': '1', 'f_q12': '0'}
+            full = {f'f_q{it["n"]}': it['answer'] for it in pdata.ITEMS}
             expect('Your earlier answers are filled in', 'in', self.html)
             yield ProjectMore, {**full, 'extra_focus_lost': 0, 'extra_copy_paste': 0}
             expect(self.player.project_score_final, 12)

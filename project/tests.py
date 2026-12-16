@@ -15,13 +15,13 @@ class PlayerBot(Bot):
         expect(self.player.pc_failed_attempts, 1)
         expect('Riverside Bakery', 'in', self.html)
         # step 1 complete (all right), step 2: two right, 7-8 left blank, step 3 blank
-        answers = {'q1': '6,12,17', 'q2': '30', 'q3': '1008', 'q4': '2', 'q5': '25', 'q6': '$248'}
+        answers = {'q1': 1, 'q2': 2, 'q3': 1, 'q4': 2, 'q5': 2, 'q6': 1}
         yield ProjectTask, {**answers, 'project_focus_lost': 0, 'project_copy_paste': 0}
         expect(self.player.project_score, 6)
         expect(self.player.project_answered, 6)
         expect(self.player.project_bonus, cu(0.6))
         expect(self.player.project_steps_done, 'p_analysis')
         expect(len(self.player.signal_items.split(',')), self.session.config['signal_items'])
-        yield ProjectBeliefs, dict(proj_belief_correct=7, proj_belief_pct=60)
+        yield ProjectBeliefs, dict(proj_belief_correct=7, proj_belief_rank=4, proj_belief_pct=60)
         yield AttentionCheck2, dict(attention_check_2=2)
         yield Submission(EndStage1, check_html=False)

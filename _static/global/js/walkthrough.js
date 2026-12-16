@@ -57,6 +57,10 @@
     form.querySelectorAll('textarea, input[type=text]').forEach(function (el) {
       if (!el.value && !el.disabled) el.value = '(walk-through)';
     });
+    // empty number boxes: a value inside their allowed range
+    form.querySelectorAll('input[type=number]').forEach(function (el) {
+      if (!el.value && !el.disabled) el.value = el.min !== '' ? el.min : 0;
+    });
     e.stopImmediatePropagation();
   }, true);
 })();
