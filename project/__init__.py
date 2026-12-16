@@ -29,6 +29,14 @@ def project_seconds(player):
     return player.session.config.get('project_seconds', 600)
 
 
+def avatar_from_label(participant):
+    label = (participant.label or '').lower()
+    for tag, g in (('_f', 'female'), ('_m', 'male')):
+        if label.endswith(tag):
+            return g
+    return None
+
+
 def pay_per_correct(player):
     return player.session.config.get('project_pay_per_correct', 0.10)
 
@@ -65,6 +73,9 @@ class Player(BasePlayer):
     nickname = models.StringField(label='A nickname for your profile (not your real name):', max_length=20)
     # shown on the CV; Prolific does not share the join year, so it is made up
     prolific_since = models.IntegerField()
+    # CV picture: from a tag on the Prolific link (participant_label = PID_f / PID_m,
+    # one Prolific study per screened sex), else 'neutral'
+    avatar = models.StringField()
     hobby = models.StringField(label='What is your favorite hobby?', max_length=40)
 
     # comprehension check
@@ -162,6 +173,10 @@ class ProfileSetup(Page):
         pv = player.participant.vars
         pv['nickname'] = player.field_maybe_none('nickname') or 'Candidate'
         pv['prolific_since'] = player.prolific_since
+        # the participant label (with the Prolific tag) is only known once they arrive
+        player.avatar = (avatar_from_label(player.participant) or player.session.config.get('avatar_gender')
+                         or (random.choice(['female', 'male']) if walkthrough.is_on(player) else 'neutral'))
+        pv['avatar'] = player.avatar
         pv['hobby'] = player.field_maybe_none('hobby') or ''
 
 

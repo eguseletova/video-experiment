@@ -161,6 +161,8 @@ SESSION_FIELDS = []
 
 # Prolific study URL for each version:
 # https://<server>/room/<room name>?participant_label={{%PROLIFIC_PID%}}
+# For the CV avatar, run one Prolific study per screened sex and add a tag:
+#   ...participant_label={{%PROLIFIC_PID%}}_f   (women)   /   ..._m   (men)
 ROOMS = [dict(name='video_experiment', display_name='Video Experiment (Prolific)')]
 if SHOW_OLD_VERSIONS:
     ROOMS += [dict(name=f'old_{n}', display_name=f'OLD {n} (Prolific)')

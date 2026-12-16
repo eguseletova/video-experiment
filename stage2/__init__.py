@@ -366,6 +366,7 @@ def profile_vars(player, extra=None, new=False):
         nickname=pv.get('nickname', 'Candidate'),
         initials=(''.join(ch for ch in (pv.get('nickname') or 'C') if ch.isalnum())[:2] or 'C').upper(),
         location='United States',
+        avatar=pv.get('avatar', 'neutral'),
         project_badges=project_badges(player),
         n_answered=pdata.n_answered(pv.get('proj_answers') or [None] * pdata.N_ITEMS),
         n_items=pdata.N_ITEMS,

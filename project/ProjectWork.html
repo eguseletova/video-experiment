@@ -2,10 +2,9 @@
 {{ block title }}{{ endblock }}
 {{ block content }}
 <div id="fixedTimer">Time Remaining: <span id="timerValue">{{ time_text }}</span></div>
-<h3 style="margin: 0px 0px 6px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>{{ heading }}</strong></h3>
-<p style="text-align:center; margin:0 0 14px; color:#444;">
-{{ if extra }}Your earlier answers are filled in. You can complete or change any of them.{{ else }}Work through the three steps. You can go back and forth between them at any time.{{ endif }}
-<br><span style="font-size:14px;">No calculator, please. All numbers are small enough to work out in your head or on paper.</span></p>
+<h3 style="margin: 0px 0px 10px; font-size: 22px; color: rgb(31, 59, 115); text-align: center;"><strong>{{ heading }}</strong></h3>
+<p style="text-align:center; margin:0 0 20px;">
+{{ if extra }}Your earlier answers are filled in. You can complete or change any of them.{{ else }}Work through the three steps. You can go back and forth between them at any time.{{ endif }}</p>
 
 <div class="pw-tabs">
   {{ for st in steps }}
@@ -52,7 +51,7 @@
       {{ endfor }}
       <div class="pw-step-nav">
         {{ if st.i }}<button type="button" class="pw-nav-btn" data-go="{{ st.i }}" data-dir="-1">&larr; Previous step</button>{{ else }}<span></span>{{ endif }}
-        {{ if st.last }}<button id="NextButton" type="submit" class="pw-submit">Submit project &rarr;</button>
+        {{ if st.last }}<button id="NextButton" type="submit">&rarr;</button>
         {{ else }}<button type="button" class="pw-nav-btn pw-next" data-go="{{ st.i }}" data-dir="1">Next step &rarr;</button>{{ endif }}
       </div>
     </div>
@@ -64,37 +63,37 @@
 <input type="hidden" name="{{ ac_prefix }}_copy_paste" data-ac="copy_paste" value="0">
 {{ include "global/BadgeStyles.html" }}
 <style>
-  .pw-tabs { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:0 0 16px; }
-  .pw-tab { display:flex; align-items:center; gap:8px; border:2px solid #e3e6ee; background:#fff; border-radius:10px; padding:6px 12px; cursor:pointer; font:inherit; }
+  /* one text size throughout (the page's 18px); the table is slightly smaller */
+  .pw-tabs { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:0 0 24px; }
+  .pw-tab { display:flex; align-items:center; gap:8px; border:2px solid #e3e6ee; background:#fff; border-radius:10px; padding:8px 14px; cursor:pointer; font:inherit; }
   .pw-tab.active { border-color:#1e40af; background:#f5f8ff; }
   .pw-tab-n { font-weight:700; color:#1f3b73; }
-  .pw-tab-prog { font-size:13px; color:#666; }
+  .pw-tab-prog { color:#666; }
   .pw-tab-prog.done { color:#15803d; font-weight:700; }
-  .pw-wrap { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:24px; align-items:start; }
+  .pw-wrap { display:grid; grid-template-columns:auto minmax(0,1fr); gap:28px; align-items:start; line-height:1.55; }
   .pw-table-col { position:sticky; top:12px; }
-  .pw-caption { font-weight:700; margin-bottom:6px; color:#1f3b73; }
-  .pw-table { border-collapse:collapse; width:100%; font-size:14px; }
-  .pw-table th, .pw-table td { border:1px solid #d9dde6; padding:3px 7px; text-align:left; }
+  .pw-caption { font-weight:700; margin-bottom:8px; color:#1f3b73; }
+  .pw-table { border-collapse:collapse; font-size:16px; white-space:nowrap; }
+  .pw-table th, .pw-table td { border:1px solid #d9dde6; padding:4px 7px; text-align:left; }
   .pw-table th { background:#f1f4fa; }
   .pw-table tbody tr:nth-child(even) { background:#fafbfd; }
   .pw-table tbody tr.flagged, .pw-table tbody tr.flagged:nth-child(even) { background:#ffe9e6; }
-  .pw-flag { text-align:center !important; width:36px; }
-  .pw-flag-box { cursor:pointer; width:16px; height:16px; }
-  .pw-legend { font-size:13px; color:#555; margin-top:6px; }
+  .pw-flag { text-align:center !important; width:40px; }
+  .pw-flag-box { cursor:pointer; width:17px; height:17px; }
+  .pw-legend { font-size:16px; color:#555; margin-top:8px; }
   .pw-step { display:none; }
   .pw-step.active { display:block; }
-  .pw-step-head { font-size:18px; font-weight:700; color:#1f3b73; margin-bottom:4px; }
-  .pw-step-intro { margin:0 0 6px; }
-  .pw-step-badge { font-size:14px; color:#444; margin:0 0 12px; }
-  .pw-q { border:1px solid #e3e6ee; border-radius:8px; padding:10px 12px; margin-bottom:10px; }
-  .pw-q-text { margin-bottom:6px; }
-  .pw-q-n { background:#1e40af; color:#fff; border-radius:999px; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; margin-right:8px; }
-  .pw-input { width:140px; font-size:16px; padding:5px 8px; }
-  .pw-opt { display:block; margin:3px 0; cursor:pointer; }
-  .pw-flag-summary { font-size:14px; color:#444; }
-  .pw-step-nav { display:flex; justify-content:space-between; align-items:center; margin-top:14px; }
-  .pw-nav-btn { border:1px solid #1e40af; color:#1e40af; background:#fff; border-radius:8px; padding:8px 14px; cursor:pointer; font:inherit; }
-  .pw-next, .pw-submit { background:#1e40af; color:#fff; border:none; border-radius:8px; padding:9px 16px; cursor:pointer; font:inherit; }
+  .pw-step-head { font-weight:700; color:#1f3b73; margin-bottom:8px; }
+  .pw-step-intro { margin:0 0 12px; }
+  .pw-step-badge { margin:0 0 18px; }
+  .pw-q { border:1px solid #e3e6ee; border-radius:8px; padding:14px 16px; margin-bottom:16px; }
+  .pw-q-text { margin-bottom:10px; }
+  .pw-q-n { background:#1e40af; color:#fff; border-radius:999px; width:26px; height:26px; display:inline-flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; margin-right:10px; }
+  .pw-input { width:150px; font-size:18px; padding:5px 8px; }
+  .pw-opt { display:block; margin:6px 0; cursor:pointer; }
+  .pw-step-nav { display:flex; justify-content:space-between; align-items:center; margin-top:20px; }
+  .pw-nav-btn { border:1px solid #1e40af; color:#1e40af; background:#fff; border-radius:8px; padding:8px 16px; cursor:pointer; font:inherit; }
+  .pw-next { background:#1e40af; color:#fff; border:none; }
   @media (max-width: 800px) { .pw-wrap { grid-template-columns:minmax(0,1fr); } .pw-table-col { position:static; } }
 </style>
 {{ endblock }}
