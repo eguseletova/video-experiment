@@ -254,7 +254,7 @@ class Player(BasePlayer):
         choices=[[False, 'OFF: standard version'],
                  [True, 'ON: Math Skill II badge shows a score the recruiter sees but the participant does not']],
         widget=widgets.RadioSelect)
-    choice_reason = models.LongStringField(label='Please explain why you made this choice.')
+    choice_reason = models.LongStringField(label='Please explain in 2–3 sentences why you made this choice.')
     # extra math task = one more Optimization round (function opt.EXTRA_FUNCTION)
     extra_function = models.StringField(blank=True)
     extra_guesses = models.LongStringField(blank=True)

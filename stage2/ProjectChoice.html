@@ -5,8 +5,9 @@
 <h2 style="margin: 0px 0px 16px; font-size: 24px; color: rgb(31, 59, 115); text-align: center;"><strong>Your Choice</strong></h2>
 <p>Thank you for recording your video.</p>
 <p>You now have a choice. You can <strong>send your video</strong> to the recruiter, or you can instead <strong>spend {{ minutes }} more minutes improving your project</strong>. Your earlier answers will be filled in, and you can complete or change them.</p>
-<p class="pc-status">So far, you answered <strong>{{ n_answered }} of {{ n_items }}</strong> questions. Your badges:
-  {{ for b in project_badges }}{{ if b.earned }}<span class="badge-chip {{ b.cls }}">{{ b.icon }} {{ b.label }}</span>{{ else }}<span class="pcv-badge-off">{{ b.icon }} {{ b.label }} (not yet earned)</span>{{ endif }} {{ endfor }}</p>
+<p class="pc-status">So far, you answered <strong>{{ n_answered }} of {{ n_items }}</strong> questions. Your badges:</p>
+<p class="pc-badges">{{ for b in project_badges }}{{ if b.earned }}<span class="badge-chip {{ b.cls }}">{{ b.icon }} {{ b.label }}</span>{{ else }}<span class="pcv-badge-off">{{ b.icon }} {{ b.label }} (not yet earned)</span>{{ endif }} {{ endfor }}</p>
+<style> .pc-status { margin-bottom:8px; } .pc-badges { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 18px; } </style>
 <ul>
   <li>If you send your video, the recruiter sees your CV (with your badges and project score) and your video.</li>
   <li>If you work more on your project, your video will <strong>not</strong> be sent. The recruiter sees your CV, with the badges and project score based on your improved answers.</li>

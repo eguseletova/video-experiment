@@ -34,7 +34,7 @@
   <tbody>
   {{ for it in items }}
     <tr>
-      <td class="item">{{ it.n }}. {{ it.text }}</td>
+      <td class="item">{{ it.n }} {{ it.text }}</td>
       {{ for s in fear_scale }}<td {{ if s.0 == 0 }}class="group-start"{{ endif }}><input type="radio" name="{{ it.fear }}" value="{{ s.0 }}" aria-label="Fear: {{ s.1 }}"></td>{{ endfor }}
       {{ for s in avoid_scale }}<td {{ if s.0 == 0 }}class="group-start"{{ endif }}><input type="radio" name="{{ it.avoid }}" value="{{ s.0 }}" aria-label="Avoidance: {{ s.1 }}"></td>{{ endfor }}
     </tr>

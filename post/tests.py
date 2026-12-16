@@ -14,7 +14,9 @@ class PlayerBot(Bot):
             lsas[f'lsas_fear_{i}'] = 1
             lsas[f'lsas_avoid_{i}'] = 2
         yield LSAS1, {k: v for k, v in lsas.items() if int(k.rsplit('_', 1)[1]) <= 8}
-        yield LSAS2, {k: v for k, v in lsas.items() if 9 <= int(k.rsplit('_', 1)[1]) <= 16}
+        yield LSAS2, {**{k: v for k, v in lsas.items() if 9 <= int(k.rsplit('_', 1)[1]) <= 16},
+                      'lsas_attn_fear': 2, 'lsas_attn_avoid': 2}
+        expect(self.player.attention_check_3_passed, True)
         yield LSAS3, {k: v for k, v in lsas.items() if int(k.rsplit('_', 1)[1]) >= 17}
         expect(self.player.lsas_total, 72)
         expect(self.player.lsas_fear_total, 24)

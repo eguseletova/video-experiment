@@ -16,6 +16,8 @@
   {{ endfor }}
 </div>
 
+<div class="pw-titles">{{ for st in steps }}<div class="pw-title" data-step="{{ st.i }}">Step {{ st.num }} of 3: {{ st.title }}</div>{{ endfor }}</div>
+
 <div class="pw-wrap">
   <div class="pw-table-col">
     <div class="pw-caption">Riverside Bakery: order log for one week</div>
@@ -26,13 +28,11 @@
         <td>{{ r.order }}</td><td>{{ r.day }}</td><td>{{ r.item }}</td><td>{{ r.qty }}</td><td>{{ r.price }}</td><td>{{ r.total }}</td>
       </tr>{{ endfor }}</tbody>
     </table>
-    <div class="pw-legend">Prices: Cookie $1 · Muffin $2 · Croissant $3 · Sandwich $5</div>
   </div>
 
   <div class="pw-q-col">
     {{ for st in steps }}
     <div class="pw-step" data-step="{{ st.i }}">
-      <div class="pw-step-head">Step {{ st.num }} of 3: {{ st.title }}</div>
       <p class="pw-step-intro">{{ st.intro|safe }}</p>
       <p class="pw-step-badge">Answer all {{ st.n_items }} questions in this step to earn the
         <span class="badge-chip {{ st.badge_cls }}">{{ st.badge_icon }} {{ st.badge_label }}</span> badge.</p>
@@ -80,10 +80,10 @@
   .pw-table tbody tr.flagged, .pw-table tbody tr.flagged:nth-child(even) { background:#ffe9e6; }
   .pw-flag { text-align:center !important; width:40px; }
   .pw-flag-box { cursor:pointer; width:17px; height:17px; }
-  .pw-legend { font-size:16px; color:#555; margin-top:8px; }
+  .pw-title { display:none; font-size:20px; font-weight:700; color:#1f3b73; padding:0 0 10px; margin:0 0 20px; border-bottom:2px solid #e3e6ee; }
+  .pw-title.active { display:block; }
   .pw-step { display:none; }
   .pw-step.active { display:block; }
-  .pw-step-head { font-weight:700; color:#1f3b73; margin-bottom:8px; }
   .pw-step-intro { margin:0 0 12px; }
   .pw-step-badge { margin:0 0 18px; }
   .pw-q { border:1px solid #e3e6ee; border-radius:8px; padding:14px 16px; margin-bottom:16px; }
@@ -105,6 +105,7 @@
   function show(i) {
     tabs.forEach(function (t) { t.classList.toggle('active', +t.dataset.step === i); });
     panels.forEach(function (p) { p.classList.toggle('active', +p.dataset.step === i); });
+    document.querySelectorAll('.pw-title').forEach(function (p) { p.classList.toggle('active', +p.dataset.step === i); });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   tabs.forEach(function (t) { t.addEventListener('click', function () { show(+t.dataset.step); }); });

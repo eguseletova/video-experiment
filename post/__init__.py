@@ -47,6 +47,8 @@ class C(BaseConstants):
     LSAS_FEAR_SCALE = [[0, 'None'], [1, 'Mild'], [2, 'Moderate'], [3, 'Severe']]
     LSAS_AVOID_SCALE = [[0, 'Never'], [1, 'Occasionally'], [2, 'Often'], [3, 'Usually']]
     LSAS_PAGES = 3  # 24 situations split over 3 pages of 8
+    LSAS_ATTN_PART, LSAS_ATTN_AFTER = 2, 4   # attention-check row: page 2, after its 4th situation
+    LSAS_ATTN_ANSWER = (2, 2)                # 'Moderate', 'Often'
 
     # ---- IPIP Emotional Stability (Goldberg, 1992), keyed for NEUROTICISM ----
     # (item, reverse-keyed for neuroticism?)
@@ -169,6 +171,11 @@ class Player(BasePlayer):
     for _i, (_txt, _sub) in enumerate(C.LSAS_ITEMS, start=1):
         locals()[f'lsas_fear_{_i}'] = _f(f'{_txt} — fear or anxiety', C.LSAS_FEAR_SCALE)
         locals()[f'lsas_avoid_{_i}'] = _f(f'{_txt} — avoidance', C.LSAS_AVOID_SCALE)
+    # attention check embedded in LSAS page 2 (instructed row: 'Moderate' + 'Often').
+    # Recorded only; it does not screen the participant out.
+    lsas_attn_fear = _f('Attention check — fear or anxiety', C.LSAS_FEAR_SCALE)
+    lsas_attn_avoid = _f('Attention check — avoidance', C.LSAS_AVOID_SCALE)
+    attention_check_3_passed = models.BooleanField()
     lsas_fear_total = models.IntegerField()
     lsas_avoid_total = models.IntegerField()
     lsas_performance_total = models.IntegerField()
@@ -267,15 +274,22 @@ class LSASPage(Page):
 
     @classmethod
     def get_form_fields(cls, player):
-        return [f for i in cls.item_range() for f in (LSAS_FEAR[i], LSAS_AVOID[i])]
+        fields = [f for i in cls.item_range() for f in (LSAS_FEAR[i], LSAS_AVOID[i])]
+        if cls.part == C.LSAS_ATTN_PART:
+            fields += ['lsas_attn_fear', 'lsas_attn_avoid']
+        return fields
 
     @classmethod
     def vars_for_template(cls, player):
+        items = [dict(n=f'{i + 1}.', text=C.LSAS_ITEMS[i][0], fear=LSAS_FEAR[i], avoid=LSAS_AVOID[i])
+                 for i in cls.item_range()]
+        if cls.part == C.LSAS_ATTN_PART:
+            f, a = C.LSAS_ATTN_ANSWER
+            items.insert(C.LSAS_ATTN_AFTER, dict(
+                n='', fear='lsas_attn_fear', avoid='lsas_attn_avoid',
+                text=f'Please select "{C.LSAS_FEAR_SCALE[f][1]}" and "{C.LSAS_AVOID_SCALE[a][1]}" in this row.'))
         return dict(
-            items=[
-                dict(n=i + 1, text=C.LSAS_ITEMS[i][0], fear=LSAS_FEAR[i], avoid=LSAS_AVOID[i])
-                for i in cls.item_range()
-            ],
+            items=items,
             fear_scale=C.LSAS_FEAR_SCALE,
             avoid_scale=C.LSAS_AVOID_SCALE,
             part=cls.part,
@@ -289,6 +303,13 @@ class LSAS1(LSASPage):
 
 class LSAS2(LSASPage):
     part = 2
+
+    @staticmethod
+    def before_next_page(player: Player, timeout_happened):
+        if walkthrough.is_on(player):
+            return
+        player.attention_check_3_passed = (
+            (player.lsas_attn_fear, player.lsas_attn_avoid) == C.LSAS_ATTN_ANSWER)
 
 
 class LSAS3(LSASPage):
