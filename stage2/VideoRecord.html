@@ -24,9 +24,9 @@
 </div>
 </details>
 
-<details style="margin-bottom:20px;"><summary style="cursor:pointer; font-weight:600; padding:10px; background:#f5f9ff; border:1px solid #d6e4ff; border-radius:6px;"> View Your {{ if badge_cv }}CV{{ else }}Profile{{ endif }} </summary>
+<details style="margin-bottom:20px;"><summary style="cursor:pointer; font-weight:600; padding:10px; background:#f5f9ff; border:1px solid #d6e4ff; border-radius:6px;"> View Your {{ if badge_cv }}CV{{ else }}{{ if project_cv }}CV{{ else }}Profile{{ endif }}{{ endif }} </summary>
 <div style="border:1px solid #e0e0e0; border-top:none; padding:4px 16px; border-radius:0 0 6px 6px;">
-{{ if badge_cv }}{{ include "stage2/BadgeCV.html" }}{{ else }}{{ include "stage2/MockCV.html" }}{{ endif }}
+{{ if project_cv }}{{ include "stage2/ProjectCV.html" }}{{ else }}{{ if badge_cv }}{{ include "stage2/BadgeCV.html" }}{{ else }}{{ include "stage2/MockCV.html" }}{{ endif }}{{ endif }}
 </div>
 </details>
 

@@ -3,9 +3,9 @@
 {{ block content }}
 <div style="max-width:900px; margin:0 auto; line-height:1.5;">
 <h2 style="margin: 0px 0px 16px; font-size: 24px; color: rgb(31, 59, 115); text-align: center;"><strong>A Few More Choices</strong></h2>
-<p>Each row below is a choice between <strong>sending your video</strong> and <strong>completing the math task</strong> (recruiter sees your CV only, with the extra badge). In some rows, one option also comes with a bonus.</p>
+<p>Each row below is a choice between <strong>sending your video</strong> and <strong>{{ task_long }}</strong> ({{ task_cv }}). In some rows, one option also comes with a bonus.</p>
 <p>There is a <strong>{{ pct }}% chance</strong> that the computer picks one of these rows at random and carries out what you chose in that row, <strong>instead of</strong> the choice you just made. If that happens, you also receive the bonus in that row if you chose the option with the bonus. Otherwise, your earlier choice stands.</p>
-<p style="color:#555;">Most people choose "Send video" in the top rows and switch to "Do the math task" at some point further down (or never switch). Clicking one row fills in the rows above or below for you; you can still change rows.</p>
+<p style="color:#555;">Most people choose "Send video" in the top rows and switch to the option on the right at some point further down (or never switch). Clicking one row fills in the rows above or below for you; you can still change rows.</p>
 {{ formfield_errors 'vt_mpl_1' }}
 <table class="vt-table">
   <thead><tr><th>#</th><th>Option A</th><th></th><th>Option B</th></tr></thead>

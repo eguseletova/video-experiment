@@ -140,7 +140,9 @@ class AVFailed(Page):
 
 
 class Introduction(Page):
-    pass
+    @staticmethod
+    def vars_for_template(player):
+        return dict(is_project=player.session.config.get('prompt_set') == 'project')
 
 
 class ProlificID(Page):

@@ -4,6 +4,7 @@ import walkthrough
 import video_upload
 import badges
 from screening import optimization as opt
+from project import data as pdata
 
 doc = """
 Current design (prompt_set 'fit'): CV with task badges + ONE video ("why you
@@ -34,7 +35,12 @@ class C(BaseConstants):
     VIDEO_MAX_TAKES = 3  # 1 original recording + 2 re-recordings
     # Video prompts per study version (session config 'prompt_set')
     PROMPT_SETS = {
-        # Current design: one video, then the option to do another math task
+        # Current design ('project'): one video, then the option to spend more time
+        # on the Stage 1 project instead of sending it.
+        'project': {
+            'a': 'Explain why you are the best fit for this job.',
+        },
+        # Earlier design: one video, then the option to do another math task
         # instead of sending it (see the 'fit' pages below).
         'fit': {
             'a': 'Explain why you are the best fit for this job.',
@@ -206,7 +212,7 @@ class Player(BasePlayer):
     # ---- 'fit' version: send the video, or do another math task instead ----
     send_choice = models.StringField(
         label='What would you like to do?',
-        choices=[
+        choices=[  # (the 'project' design uses send_choice_choices below)
             ['video', 'Send my video. The recruiter will evaluate me based on my CV and my video.'],
             ['task', 'Complete another math task instead. My video will not be sent, and the recruiter '
                      'will evaluate me based on my CV only (with the extra badge).'],
@@ -225,6 +231,18 @@ class Player(BasePlayer):
     vt_mpl_switch_bonus = models.FloatField(blank=True,
         doc='Video-side bonus at the first row where the task is chosen (None = always video).')
     final_choice = models.StringField(blank=True)
+    # 'project' design: answers after the extra minutes (if the participant
+    # worked more), final score (0-10), and the score on the randomly drawn
+    # questions that the recruiter sees (noisy signal)
+    f_q1 = models.StringField(blank=True); f_q2 = models.StringField(blank=True)
+    f_q3 = models.StringField(blank=True); f_q4 = models.StringField(blank=True)
+    f_q5 = models.StringField(blank=True); f_q6 = models.StringField(blank=True)
+    f_q7 = models.StringField(blank=True); f_q8 = models.StringField(blank=True)
+    f_q9 = models.StringField(blank=True); f_q10 = models.StringField(blank=True)
+    project_score_start = models.IntegerField(blank=True)
+    project_score_final = models.IntegerField(blank=True)
+    signal_items = models.StringField(blank=True)
+    signal_score = models.IntegerField(blank=True)
     # Variant: the Math Skill II badge carries the second-task score, which the
     # recruiter sees but the participant does not (session config 'hidden_score';
     # in walk-through mode it can be switched on/off on the DemoToggle page).
@@ -267,14 +285,40 @@ def is_fit(player):
     return player.session.config.get('prompt_set', 'cv') == 'fit'
 
 
+def is_project(player):
+    return player.session.config.get('prompt_set', 'cv') == 'project'
+
+
+def has_choice(player):
+    """Designs with the send-video-or-work-more choice."""
+    return is_fit(player) or is_project(player)
+
+
 def chose_task(player):
     """What actually happens: the participant's choice, or the price-list row."""
-    return is_fit(player) and (player.field_maybe_none('final_choice')
-                               or player.field_maybe_none('send_choice')) == 'task'
+    return has_choice(player) and (player.field_maybe_none('final_choice')
+                                   or player.field_maybe_none('send_choice')) == 'task'
 
 
 def letters(player):
-    return ['a'] if is_access(player) or is_fit(player) else LETTERS
+    return ['a'] if is_access(player) or is_fit(player) or is_project(player) else LETTERS
+
+
+def extra_minutes(player):
+    return player.session.config.get('project_extra_seconds', 300) // 60
+
+
+def task_words(player):
+    """How the alternative to sending the video is described, per design."""
+    if is_project(player):
+        m = extra_minutes(player)
+        return dict(task_short=f'Spend {m} more minutes on the project',
+                    task_long=f'spend {m} more minutes improving your project',
+                    task_done=f'spend {m} more minutes on your project',
+                    task_cv='the recruiter sees your CV and your project score only')
+    return dict(task_short='Do the math task', task_long='complete the math task',
+                task_done='complete another math task',
+                task_cv='the recruiter sees your CV only, with the extra badge')
 
 
 def prompts(player):
@@ -308,6 +352,13 @@ def profile_vars(player, extra=None, new=False):
         cv_quant=pv.get('quant_pct', 72),
         cv_error=pv.get('error_score', 8),
         badge_cv=is_fit(player),
+        project_cv=is_project(player),
+        nickname=pv.get('nickname', 'Candidate'),
+        initials=(''.join(ch for ch in (pv.get('nickname') or 'C') if ch.isalnum())[:2] or 'C').upper(),
+        location=pv.get('location', ''),
+        prolific_since=pv.get('prolific_since') or '',
+        hobby=pv.get('hobby', ''),
+        signal_k=player.session.config.get('signal_items', 3),
         badges=badge_list(player, extra, new),
         hidden_score=bool(player.field_maybe_none('hidden_score')),
         walkthrough=walkthrough.is_on(player),
@@ -533,13 +584,86 @@ class SendChoice(Page):
         return is_fit(player)
 
 
+def send_choice_choices(player):
+    if is_project(player):
+        w = task_words(player)
+        return [['video', 'Send my video. The recruiter will see my CV, my project score and my video.'],
+                ['task', f'{w["task_short"]} instead. My video will not be sent; the recruiter will see my CV '
+                         'and my (possibly improved) project score.']]
+    return [['video', 'Send my video. The recruiter will evaluate me based on my CV and my video.'],
+            ['task', 'Complete another math task instead. My video will not be sent, and the recruiter '
+                     'will evaluate me based on my CV only (with the extra badge).']]
+
+
+class ProjectChoice(Page):
+    form_model = 'player'
+    form_fields = ['send_choice']
+
+    @staticmethod
+    def is_displayed(player):
+        return is_project(player)
+
+    @staticmethod
+    def vars_for_template(player):
+        return dict(minutes=extra_minutes(player), **profile_vars(player))
+
+
+F_FIELDS = [f'f_q{i}' for i in range(1, pdata.N_ITEMS + 1)]
+
+
+def finalize_project(player):
+    """Final answers (after extra work, if any), final score and the recruiter's signal."""
+    pv = player.participant.vars
+    start = pv.get('proj_answers') or [None] * pdata.N_ITEMS
+    if chose_task(player):
+        answers = [player.field_maybe_none(f) for f in F_FIELDS]
+    else:
+        answers = start
+        for f, a in zip(F_FIELDS, start):
+            setattr(player, f, a or '')
+    items = pv.get('signal_items') or pdata.draw_signal_items(player.session.config.get('signal_items', 3))
+    player.project_score_start = pdata.score(start)
+    player.project_score_final = pdata.score(answers)
+    player.signal_items = ','.join(map(str, items))
+    player.signal_score = sum(pdata.is_correct(pdata.ITEMS[i - 1], answers[i - 1]) for i in items)
+
+
+class ProjectMore(Page):
+    """The extra minutes on the project (instead of sending the video)."""
+    form_model = 'player'
+    form_fields = F_FIELDS + ['extra_focus_lost', 'extra_copy_paste']
+    template_name = 'project/ProjectWork.html'
+
+    @staticmethod
+    def is_displayed(player):
+        return is_project(player) and chose_task(player)
+
+    @staticmethod
+    def get_timeout_seconds(player):
+        return player.session.config.get('project_extra_seconds', 300)
+
+    @staticmethod
+    def vars_for_template(player):
+        from project import work_vars
+        secs = player.session.config.get('project_extra_seconds', 300)
+        start = player.participant.vars.get('proj_answers') or [None] * pdata.N_ITEMS
+        return dict(heading='Your Project: Extra Time', time_text=f'{secs // 60}:{secs % 60:02d}', extra=True,
+                    ac_prefix='extra', **work_vars(start, field_prefix='f_q'))
+
+    @staticmethod
+    def before_next_page(player, timeout_happened):
+        player.extra_timed_out = bool(timeout_happened)
+        finalize_project(player)
+
+
 VT_FIELDS = [f'vt_mpl_{i + 1}' for i in range(len(C.VT_MPL_BONUSES))]
 
 
-def vt_label(b, side):
+def vt_label(b, side, player=None):
     if side == 'video':
         return 'Send video' + (f' + ${b:.2f} bonus' if b > 0 else '')
-    return 'Do the math task' + (f' + ${-b:.2f} bonus' if b < 0 else '')
+    short = task_words(player)['task_short'] if player is not None else 'Do the math task'
+    return short + (f' + ${-b:.2f} bonus' if b < 0 else '')
 
 
 class VideoTaskMPL(Page):
@@ -548,19 +672,19 @@ class VideoTaskMPL(Page):
 
     @staticmethod
     def is_displayed(player):
-        return is_fit(player)
+        return has_choice(player)
 
     @staticmethod
     def vars_for_template(player):
-        return dict(rows=[dict(i=i + 1, field=f, video=vt_label(b, 'video'), task=vt_label(b, 'task'))
+        return dict(rows=[dict(i=i + 1, field=f, video=vt_label(b, 'video'), task=vt_label(b, 'task', player))
                           for i, (f, b) in enumerate(zip(VT_FIELDS, C.VT_MPL_BONUSES))],
-                    pct=round(player.session.config.get('vt_mpl_prob', 0.05) * 100))
+                    pct=round(player.session.config.get('vt_mpl_prob', 0.05) * 100), **task_words(player))
 
     @staticmethod
     def error_message(player, values):
         c = [values[f] for f in VT_FIELDS]
         if any(c[i] == 'task' and c[i + 1] == 'video' for i in range(len(c) - 1)):
-            return ('Please choose consistently: once you choose the math task in a row, '
+            return ('Please choose consistently: once you choose the option on the right in a row, '
                     'choose it in all rows below as well.')
 
     @staticmethod
@@ -578,25 +702,27 @@ class VideoTaskMPL(Page):
         else:
             player.final_choice = player.send_choice
             player.vt_mpl_bonus = 0.0
+        if is_project(player) and player.final_choice == 'video':
+            finalize_project(player)
 
 
 class VideoTaskMPLResult(Page):
     @staticmethod
     def is_displayed(player):
-        return is_fit(player) and player.vt_mpl_selected
+        return has_choice(player) and player.vt_mpl_selected
 
     @staticmethod
     def vars_for_template(player):
         b = C.VT_MPL_BONUSES[player.vt_mpl_row - 1]
-        return dict(row=player.vt_mpl_row, video=vt_label(b, 'video'), task=vt_label(b, 'task'),
+        return dict(row=player.vt_mpl_row, video=vt_label(b, 'video'), task=vt_label(b, 'task', player),
                     chose_task=chose_task(player), bonus=f'${player.vt_mpl_bonus:.2f}',
-                    has_bonus=player.vt_mpl_bonus > 0)
+                    has_bonus=player.vt_mpl_bonus > 0, **task_words(player))
 
 
 class ExtraTaskIntro(Page):
     @staticmethod
     def is_displayed(player):
-        return chose_task(player)
+        return is_fit(player) and chose_task(player)
 
     @staticmethod
     def vars_for_template(player):
@@ -611,7 +737,7 @@ class ExtraTask(Page):
 
     @staticmethod
     def is_displayed(player):
-        return chose_task(player)
+        return is_fit(player) and chose_task(player)
 
     @staticmethod
     def get_timeout_seconds(player):
@@ -640,7 +766,7 @@ class ExtraTask(Page):
 class UpdatedCV(Page):
     @staticmethod
     def is_displayed(player):
-        return chose_task(player)
+        return is_fit(player) and chose_task(player)
 
     @staticmethod
     def vars_for_template(player):
@@ -653,11 +779,11 @@ class ChoiceReason(Page):
 
     @staticmethod
     def is_displayed(player):
-        return is_fit(player)
+        return has_choice(player)
 
     @staticmethod
     def vars_for_template(player):
-        return dict(chose_task=player.field_maybe_none('send_choice') == 'task')
+        return dict(chose_task=player.field_maybe_none('send_choice') == 'task', **task_words(player))
 
 
 page_sequence = [
@@ -677,11 +803,13 @@ page_sequence = [
     ExtraTaskOffer,
     HiddenScoreInfo,
     SendChoice,
+    ProjectChoice,
     VideoTaskMPL,
     VideoTaskMPLResult,
     ExtraTaskIntro,
     ExtraTask,
     UpdatedCV,
+    ProjectMore,
     ChoiceReason,
 ]
 
@@ -699,14 +827,19 @@ for _P in [VideoInstructions, Comprehension, VideoName, HireBeliefs]:
 # One-video versions ('access', 'fit'): no ranking, no send-one-video choice,
 # no willingness-to-pay list. 'fit' also skips the hiring-belief page.
 def _not_preview_not_one_video(player):
-    return _not_preview(player) and not is_access(player) and not is_fit(player)
+    return _not_preview(player) and not is_access(player) and not has_choice(player)
 
 
 def _not_preview_not_fit(player):
-    return _not_preview(player) and not is_fit(player)
+    return _not_preview(player) and not has_choice(player)
+
+
+def _video_name_shown(player):
+    return _not_preview(player) and not is_project(player)   # project design: nickname from the profile
 
 
 HireBeliefs.is_displayed = staticmethod(_not_preview_not_fit)
+VideoName.is_displayed = staticmethod(_video_name_shown)
 for _P in [HireRanking, ChooseVideo, AdditionalVideoMPL]:
     _P.is_displayed = staticmethod(_not_preview_not_one_video)
 

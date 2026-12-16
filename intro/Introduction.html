@@ -14,8 +14,8 @@
 <div>
 <p dir="ltr">This study consists of two stages.</p>
 <ol>
-	<li><p>In Stage 1, you will complete a series of short screening tasks designed to assess your skills.</p></li>
-	<li><p>In Stage 2, you will record a short video introduction and make some decisions related to the tasks you completed.</p></li>
+	<li><p>In Stage 1, you will {{ if is_project }}complete a short work-sample project for a Research Assistant role{{ else }}complete a series of short screening tasks designed to assess your skills{{ endif }}.</p></li>
+	<li><p>In Stage 2, you will record a short video introduction and make some decisions related to {{ if is_project }}your application{{ else }}the tasks you completed{{ endif }}.</p></li>
 </ol>
 </div>
 </div>

@@ -1,0 +1,51 @@
+{{ extends "global/Page.html" }}
+{{ block title }}{{ endblock }}
+{{ block content }}
+<div id="fixedTimer">Time Remaining: <span id="timerValue">{{ time_text }}</span></div>
+<h3 style="margin: 0px 0px 12px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>{{ heading }}</strong></h3>
+{{ if extra }}<p style="text-align:center;">Your earlier answers are filled in. You can complete or change any of them.</p>{{ endif }}
+
+<div class="proj-wrap">
+  <div class="proj-table-col">
+    <div class="proj-caption">Riverside Bakery: orders from one week</div>
+    <table class="proj-table">
+      <thead><tr>{{ for c in columns }}<th>{{ c }}</th>{{ endfor }}</tr></thead>
+      <tbody>{{ for r in rows }}<tr><td>{{ r.order }}</td><td>{{ r.day }}</td><td>{{ r.item }}</td><td>{{ r.qty }}</td><td>{{ r.price }}</td><td>{{ r.total }}</td></tr>{{ endfor }}</tbody>
+    </table>
+  </div>
+  <div class="proj-q-col">
+    {{ for it in items }}
+    <div class="proj-q">
+      <div class="proj-q-head"><span class="proj-q-n">{{ it.n }}</span><span class="proj-q-skill">{{ it.skill }}</span></div>
+      <div class="proj-q-text">{{ it.text|safe }}</div>
+      {{ if it.kind == 'mc' }}
+        {{ for o in it.options }}<label class="proj-opt"><input type="radio" name="{{ it.field }}" value="{{ o.i }}"{{ if o.checked }} checked{{ endif }}> {{ o.text }}</label>{{ endfor }}
+      {{ else }}
+        <input type="text" inputmode="decimal" autocomplete="off" name="{{ it.field }}" value="{{ it.value }}" class="proj-input">
+      {{ endif }}
+    </div>
+    {{ endfor }}
+  </div>
+</div>
+
+<input type="hidden" name="{{ ac_prefix }}_focus_lost" data-ac="focus_lost" value="0">
+<input type="hidden" name="{{ ac_prefix }}_copy_paste" data-ac="copy_paste" value="0">
+<div class="nav-row"><button id="NextButton" type="submit">&rarr;</button></div>
+<style>
+  .proj-wrap { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:start; }
+  .proj-table-col { position:sticky; top:12px; }
+  .proj-caption { font-weight:700; margin-bottom:6px; color:#1f3b73; }
+  .proj-table { border-collapse:collapse; width:100%; font-size:14px; }
+  .proj-table th, .proj-table td { border:1px solid #d9dde6; padding:3px 7px; text-align:left; }
+  .proj-table th { background:#f1f4fa; }
+  .proj-table tbody tr:nth-child(even) { background:#fafbfd; }
+  .proj-q { border:1px solid #e3e6ee; border-radius:8px; padding:10px 12px; margin-bottom:10px; }
+  .proj-q-head { display:flex; gap:8px; align-items:center; margin-bottom:4px; }
+  .proj-q-n { background:#1e40af; color:#fff; border-radius:999px; width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; }
+  .proj-q-skill { font-size:12px; color:#555; text-transform:uppercase; letter-spacing:0.3px; }
+  .proj-q-text { margin-bottom:6px; }
+  .proj-input { width:140px; font-size:16px; padding:5px 8px; }
+  .proj-opt { display:block; margin:3px 0; cursor:pointer; }
+  @media (max-width: 800px) { .proj-wrap { grid-template-columns:minmax(0,1fr); } .proj-table-col { position:static; } }
+</style>
+{{ endblock }}

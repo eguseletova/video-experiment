@@ -1,0 +1,237 @@
+from otree.api import *
+import random
+import walkthrough
+from . import data
+
+doc = """
+Stage 1 (current design): profile details for the CV, then ONE work-sample
+project (a small table of bakery orders, 10 questions on accuracy, math and
+communication; see data.py), timed. The recruiter will see the score on a few
+randomly drawn questions only (noisy signal); the participant never sees
+their score. Then incentivized beliefs about own performance and an
+attention check. In Stage 2 (stage2 app) they may spend extra time on the
+project instead of sending their video.
+"""
+
+US_STATES = ['Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware',
+             'District of Columbia', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa',
+             'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota',
+             'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada', 'New Hampshire', 'New Jersey',
+             'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio', 'Oklahoma', 'Oregon',
+             'Pennsylvania', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah',
+             'Vermont', 'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming', 'Outside the US']
+
+
+class C(BaseConstants):
+    NAME_IN_URL = 'project'
+    PLAYERS_PER_GROUP = None
+    NUM_ROUNDS = 1
+
+
+class Subsession(BaseSubsession):
+    pass
+
+
+def project_seconds(player):
+    return player.session.config.get('project_seconds', 600)
+
+
+def signal_k(player):
+    return player.session.config.get('signal_items', 3)
+
+
+def creating_session(subsession: Subsession):
+    for p in subsession.get_players():
+        p.signal_items = ','.join(str(i) for i in data.draw_signal_items(signal_k(p)))
+        p.participant.vars['signal_items'] = [int(i) for i in p.signal_items.split(',')]
+        # belief incentive: which belief question pays, and the uniform draw u
+        p.belief_pay_field = random.choice(['proj_belief_correct', 'proj_belief_pct'])
+        p.belief_pay_draw = round(random.random(), 6)
+
+
+class Group(BaseGroup):
+    pass
+
+
+def answer_field(i):
+    return models.StringField(blank=True)
+
+
+class Player(BasePlayer):
+    # profile details shown on the CV (non-diagnostic)
+    nickname = models.StringField(label='A nickname for your profile (not your real name):', max_length=20)
+    location = models.StringField(label='Where do you live?', choices=US_STATES)
+    prolific_since = models.IntegerField(label='In which year did you join Prolific?',
+                                         choices=list(range(2026, 2013, -1)))
+    hobby = models.StringField(label='What is your favorite hobby?', max_length=40)
+
+    # comprehension check
+    pc_minutes = models.IntegerField(label='How much time do you have for the project?',
+                                     widget=widgets.RadioSelect)
+    pc_signal = models.IntegerField(
+        label='What will the recruiter see about your project?',
+        choices=[[1, 'All of my answers'], [2, 'My score on a few randomly chosen questions'],
+                 [3, 'Nothing about my project']],
+        widget=widgets.RadioSelect)
+    pc_feedback = models.IntegerField(
+        label='Will you find out your score?',
+        choices=[[1, 'Yes, right after the project'], [2, 'Yes, at the end of the study'], [3, 'No']],
+        widget=widgets.RadioSelect)
+    pc_failed_attempts = models.IntegerField(initial=0)
+
+    # project answers (as typed) after the timed project, and the score (0-10)
+    q1 = answer_field(1); q2 = answer_field(2); q3 = answer_field(3); q4 = answer_field(4); q5 = answer_field(5)
+    q6 = answer_field(6); q7 = answer_field(7); q8 = answer_field(8); q9 = answer_field(9); q10 = answer_field(10)
+    project_score = models.IntegerField(blank=True)
+    project_timed_out = models.BooleanField(blank=True)
+    project_focus_lost = models.IntegerField(blank=True)
+    project_copy_paste = models.IntegerField(blank=True)
+    # questions whose score the recruiter will see, e.g. "2,5,9"
+    signal_items = models.StringField()
+
+    # beliefs about own performance (incentivized, binarized scoring rule)
+    proj_belief_correct = models.IntegerField(
+        label='Out of the 10 questions, how many do you think you answered correctly?',
+        choices=list(range(0, 11)))
+    proj_belief_pct = models.IntegerField(
+        label='What percentage of participants do you think you outperformed on the project?', min=0, max=100)
+    belief_pay_field = models.StringField()
+    belief_pay_draw = models.FloatField()
+
+    attention_check_2 = models.IntegerField(
+        choices=[[1, 'Strongly disagree'], [2, 'Somewhat disagree'], [3, 'Neither agree nor disagree'],
+                 [4, 'Somewhat agree'], [5, 'Strongly agree']],
+        widget=widgets.RadioSelect)
+    attention_check_2_passed = models.BooleanField()
+
+
+Q_FIELDS = [f'q{i}' for i in range(1, data.N_ITEMS + 1)]
+
+
+def minutes_text(secs):
+    return '1 minute' if secs == 60 else (f'{secs // 60} minutes' if secs % 60 == 0 else f'{secs} seconds')
+
+
+def pc_minutes_choices(player):
+    m = project_seconds(player) // 60
+    return [[v, minutes_text(v * 60)] for v in sorted({5, 10, 15, m})]
+
+
+def work_vars(answers, field_prefix='q'):
+    """Table and questions for project/ProjectWork.html, with answers filled in."""
+    items = []
+    for it, a in zip(data.ITEMS, answers):
+        items.append(dict(n=it['n'], skill=it['skill'], text=it['text'], kind=it['kind'],
+                          field=f'{field_prefix}{it["n"]}', value=a or '',
+                          options=[dict(i=i, text=o, checked=str(i) == str(a))
+                                   for i, o in enumerate(it.get('options', []))]))
+    return dict(rows=data.ROWS, columns=data.COLUMNS, items=items)
+
+
+# ---------- PAGES ----------
+class ProfileSetup(Page):
+    form_model = 'player'
+    form_fields = ['nickname', 'location', 'prolific_since', 'hobby']
+
+    @staticmethod
+    def before_next_page(player, timeout_happened):
+        if walkthrough.is_on(player):   # example profile instead of placeholder answers
+            player.nickname, player.hobby = 'Sunny', 'Hiking and baking'
+            player.location, player.prolific_since = 'Ohio', 2021
+        pv = player.participant.vars
+        pv['nickname'] = player.field_maybe_none('nickname') or 'Candidate'
+        pv['location'] = player.field_maybe_none('location') or ''
+        pv['prolific_since'] = player.field_maybe_none('prolific_since')
+        pv['hobby'] = player.field_maybe_none('hobby') or ''
+
+
+class ProjectIntro(Page):
+    @staticmethod
+    def vars_for_template(player):
+        return dict(minutes=minutes_text(project_seconds(player)), k=signal_k(player), n=data.N_ITEMS)
+
+
+class ProjectComprehension(Page):
+    form_model = 'player'
+    form_fields = ['pc_minutes', 'pc_signal', 'pc_feedback']
+
+    @staticmethod
+    def vars_for_template(player):
+        return dict(minutes=minutes_text(project_seconds(player)), k=signal_k(player), n=data.N_ITEMS)
+
+    @staticmethod
+    def error_message(player, values):
+        right = dict(pc_minutes=project_seconds(player) // 60, pc_signal=2, pc_feedback=3)
+        wrong = [f for f in right if values[f] != right[f]]
+        if wrong:
+            player.pc_failed_attempts += 1
+            return (f'{len(wrong)} of your answers {"is" if len(wrong) == 1 else "are"} incorrect. '
+                    'Please review the instructions (click "Review the instructions") and try again.')
+
+
+class ProjectTask(Page):
+    form_model = 'player'
+    form_fields = Q_FIELDS + ['project_focus_lost', 'project_copy_paste']
+    template_name = 'project/ProjectWork.html'
+
+    @staticmethod
+    def get_timeout_seconds(player):
+        return project_seconds(player)
+
+    @staticmethod
+    def vars_for_template(player):
+        secs = project_seconds(player)
+        return dict(heading='Your Project', time_text=f'{secs // 60}:{secs % 60:02d}', extra=False,
+                    ac_prefix='project', **work_vars([None] * data.N_ITEMS))
+
+    @staticmethod
+    def before_next_page(player, timeout_happened):
+        answers = [player.field_maybe_none(f) for f in Q_FIELDS]
+        player.project_score = data.score(answers)
+        player.project_timed_out = bool(timeout_happened)
+        player.participant.vars['proj_answers'] = answers
+        player.participant.vars['project_score'] = player.project_score
+
+
+class ProjectBeliefs(Page):
+    form_model = 'player'
+    form_fields = ['proj_belief_correct', 'proj_belief_pct']
+    template_name = 'screening/Beliefs.html'
+
+    @staticmethod
+    def vars_for_template(player):
+        return dict(f_correct='proj_belief_correct', f_pct='proj_belief_pct', task='project',
+                    reader=False, optimization=False)
+
+
+class AttentionCheck2(Page):
+    form_model = 'player'
+    form_fields = ['attention_check_2']
+    template_name = 'screening/AttentionCheck2.html'
+
+    @staticmethod
+    def before_next_page(player, timeout_happened):
+        if walkthrough.is_on(player):
+            return
+        player.attention_check_2_passed = player.attention_check_2 == 2
+        if not player.attention_check_2_passed:
+            player.participant.attention_fails += 1
+
+
+class AttentionFailed(Page):
+    template_name = 'global/AttentionFailed.html'
+    screen_out = True
+
+    @staticmethod
+    def is_displayed(player):
+        return player.participant.attention_fails >= player.session.config['attention_fails_to_exclude']
+
+
+class EndStage1(Page):
+    template_name = 'screening/EndStage1.html'
+
+
+page_sequence = [ProfileSetup, ProjectIntro, ProjectComprehension, ProjectTask, ProjectBeliefs,
+                 AttentionCheck2, AttentionFailed, EndStage1]
+
+walkthrough.apply(page_sequence)

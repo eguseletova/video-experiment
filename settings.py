@@ -35,7 +35,8 @@ STUDY = dict(
     consent_irb_contact=environ.get('CONSENT_IRB_CONTACT', '[IRB office, email and phone]'),
 )
 
-APPS = ['intro', 'screening', 'stage2', 'post']
+APPS = ['intro', 'project', 'stage2', 'post']
+OLD_APPS = ['intro', 'screening', 'stage2', 'post']   # earlier designs (separate screening tasks)
 
 COMMON = dict(
     app_sequence=APPS,
@@ -70,10 +71,16 @@ COMMON = dict(
     # questions and timer all follow these two numbers.
     opt_max_guesses=10,
     opt_round_seconds=60,
-    # Stage 2 design: 'fit' = current design (one "best fit" video, then the option
-    # to do another math task instead of sending it); 'cv' / 'goals' / 'access' =
-    # earlier versions (see OLD_SESSION_CONFIGS and stage2.C.PROMPT_SETS)
-    prompt_set='fit',
+    # Design: 'project' = current (one work-sample project, one "best fit" video,
+    # then send the video or spend more time on the project). Earlier designs:
+    # 'fit' (badges + extra math task), 'cv' / 'goals' / 'access' (see OLD_SESSION_CONFIGS)
+    prompt_set='project',
+    # Project: time for the project, extra time if chosen instead of the video
+    # (both in SECONDS), and how many randomly drawn questions' score the
+    # recruiter sees (10 = full score).
+    project_seconds=600,
+    project_extra_seconds=300,
+    signal_items=3,
 )
 
 SESSION_CONFIGS = [
@@ -90,11 +97,11 @@ SESSION_CONFIGS = [
         num_demo_participants=1,
         walkthrough=True,
     ),
-    # Stage 2 only: CV, video, extra-task offer and choice (no upload to Box)
+    # Stage 2 only: CV, video and the choice (no upload to Box)
     dict(
         COMMON,
         name='preview_cv_video_choice',
-        display_name='PREVIEW: CV + video + extra-task choice (Stage 2 only)',
+        display_name='PREVIEW: CV + video + choice (Stage 2 only)',
         app_sequence=['stage2'],
         num_demo_participants=1,
         walkthrough=True,
@@ -107,10 +114,15 @@ SESSION_CONFIGS = [
 # Earlier versions, hidden from the admin panel. To bring them back, set the
 # environment variable SHOW_OLD_VERSIONS=1 (locally or on Render) and restart.
 # They use the original settings: all three Stage 1 tasks, 15 untimed guesses.
-OLD = dict(COMMON, stage1_tasks=['quant', 'error', 'comm'], opt_max_guesses=15, opt_round_seconds=None,
-           num_demo_participants=1)
+OLD = dict(COMMON, app_sequence=OLD_APPS, stage1_tasks=['quant', 'error', 'comm'], opt_max_guesses=15,
+           opt_round_seconds=None, num_demo_participants=1)
+# the badge design (Dec 2026): three screening tasks with skill badges, one video,
+# then send it or do a second math task
+OLD_FIT = dict(COMMON, app_sequence=OLD_APPS, prompt_set='fit', num_demo_participants=1)
 PREVIEW = dict(app_sequence=['stage2'], walkthrough=True, video_upload=False, preview_pages=True)
 OLD_SESSION_CONFIGS = [
+    dict(OLD_FIT, name='old_v4_badges', display_name='OLD Version 4: skill badges + second math task'),
+    dict(OLD_FIT, name='old_v4_badges_walkthrough', display_name='OLD WALK-THROUGH Version 4', walkthrough=True),
     dict(OLD, name='old_v1_cv', display_name='OLD Version 1: CV prompts (3 videos)', prompt_set='cv'),
     dict(OLD, name='old_v2_goals', display_name='OLD Version 2: goal prompts (3 videos)', prompt_set='goals'),
     dict(OLD, name='old_v3_access', display_name='OLD Version 3: video first vs. profile first (1 video)',

@@ -10,6 +10,9 @@ class PlayerBot(Bot):
         yield Submission(ResumeInfo, check_html=False)
         yield Submission(VideoInstructions, check_html=False)
         correct = {f: c for f, _, _, c in C.COMPREHENSION}
+        if is_project(self.player):
+            yield from self.play_project(correct)
+            return
         if is_fit(self.player):
             yield from self.play_fit(correct)
             return
@@ -36,6 +39,30 @@ class PlayerBot(Bot):
         good = {f'mpl_{i}': (1 if i <= 4 else 0) for i in range(1, 12)}
         yield AdditionalVideoMPL, {**good, 'mpl_extra_video': 'a'}
         expect(self.player.mpl_max_wtp, 0.30)
+
+    def play_project(self, correct):
+        yield SubmissionMustFail(Comprehension, {**correct, 'comp_1': 3})
+        yield Comprehension, {**correct, 'comp_1': 1}
+        expect(C.PROMPT_SETS['project']['a'], 'in', self.html)
+        yield VideoA, dict(video_a_recorded=True, video_a_seconds=31.5, video_a_takes=1)
+        work = self.participant.id_in_session % 2 == 1   # odd participants work more
+        yield ProjectChoice, dict(send_choice='task' if work else 'video')
+        rows = {f'vt_mpl_{i}': ('video' if i <= 3 else 'task') for i in range(1, 10)}
+        yield VideoTaskMPL, rows
+        if self.player.vt_mpl_selected:
+            yield Submission(VideoTaskMPLResult, check_html=False)
+        if self.player.final_choice == 'task':
+            # complete all 10 answers correctly in the extra time
+            full = {'f_q1': '3', 'f_q2': '21', 'f_q3': '1016', 'f_q4': '5', 'f_q5': '31', 'f_q6': '219',
+                    'f_q7': '45', 'f_q8': '5.6', 'f_q9': '0', 'f_q10': '1'}
+            expect('Your earlier answers are filled in', 'in', self.html)
+            yield ProjectMore, {**full, 'extra_focus_lost': 0, 'extra_copy_paste': 0}
+            expect(self.player.project_score_final, 10)
+            expect(self.player.signal_score, 3)
+        else:
+            expect(self.player.project_score_final, self.player.project_score_start)
+        expect(self.player.signal_items != '', True)
+        yield ChoiceReason, dict(choice_reason='x')
 
     def play_fit(self, correct):
         yield SubmissionMustFail(Comprehension, {**correct, 'comp_1': 3})
