@@ -2,25 +2,18 @@ from otree.api import *
 import random
 import walkthrough
 from . import data
+import badges
 
 doc = """
 Stage 1 (current design): profile details for the CV, then ONE work-sample
-project (a small table of bakery orders, 10 questions on accuracy, math and
-communication; see data.py), timed. The recruiter will see the score on a few
+project (Research Assistant work on a bakery's order log: 3 steps, 12
+questions, no calculator; see data.py), timed. Each completed step earns a
+badge on the CV. The recruiter will see the score on a few
 randomly drawn questions only (noisy signal); the participant never sees
 their score. Then incentivized beliefs about own performance and an
 attention check. In Stage 2 (stage2 app) they may spend extra time on the
 project instead of sending their video.
 """
-
-US_STATES = ['Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut', 'Delaware',
-             'District of Columbia', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa',
-             'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts', 'Michigan', 'Minnesota',
-             'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada', 'New Hampshire', 'New Jersey',
-             'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio', 'Oklahoma', 'Oregon',
-             'Pennsylvania', 'Rhode Island', 'South Carolina', 'South Dakota', 'Tennessee', 'Texas', 'Utah',
-             'Vermont', 'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming', 'Outside the US']
-
 
 class C(BaseConstants):
     NAME_IN_URL = 'project'
@@ -47,6 +40,7 @@ def creating_session(subsession: Subsession):
         # belief incentive: which belief question pays, and the uniform draw u
         p.belief_pay_field = random.choice(['proj_belief_correct', 'proj_belief_pct'])
         p.belief_pay_draw = round(random.random(), 6)
+        p.prolific_since = random.randint(2019, 2024)
 
 
 class Group(BaseGroup):
@@ -60,9 +54,8 @@ def answer_field(i):
 class Player(BasePlayer):
     # profile details shown on the CV (non-diagnostic)
     nickname = models.StringField(label='A nickname for your profile (not your real name):', max_length=20)
-    location = models.StringField(label='Where do you live?', choices=US_STATES)
-    prolific_since = models.IntegerField(label='In which year did you join Prolific?',
-                                         choices=list(range(2026, 2013, -1)))
+    # shown on the CV; Prolific does not share the join year, so it is made up
+    prolific_since = models.IntegerField()
     hobby = models.StringField(label='What is your favorite hobby?', max_length=40)
 
     # comprehension check
@@ -79,10 +72,14 @@ class Player(BasePlayer):
         widget=widgets.RadioSelect)
     pc_failed_attempts = models.IntegerField(initial=0)
 
-    # project answers (as typed) after the timed project, and the score (0-10)
+    # project answers (as typed) after the timed project, and the score (0-12);
+    # q1 = ticked table rows, e.g. "6,12,17"
     q1 = answer_field(1); q2 = answer_field(2); q3 = answer_field(3); q4 = answer_field(4); q5 = answer_field(5)
     q6 = answer_field(6); q7 = answer_field(7); q8 = answer_field(8); q9 = answer_field(9); q10 = answer_field(10)
+    q11 = answer_field(11); q12 = answer_field(12)
     project_score = models.IntegerField(blank=True)
+    project_answered = models.IntegerField(blank=True)
+    project_steps_done = models.StringField(blank=True)
     project_timed_out = models.BooleanField(blank=True)
     project_focus_lost = models.IntegerField(blank=True)
     project_copy_paste = models.IntegerField(blank=True)
@@ -91,8 +88,8 @@ class Player(BasePlayer):
 
     # beliefs about own performance (incentivized, binarized scoring rule)
     proj_belief_correct = models.IntegerField(
-        label='Out of the 10 questions, how many do you think you answered correctly?',
-        choices=list(range(0, 11)))
+        label='Out of the 12 questions, how many do you think you answered correctly?',
+        choices=list(range(0, 13)))
     proj_belief_pct = models.IntegerField(
         label='What percentage of participants do you think you outperformed on the project?', min=0, max=100)
     belief_pay_field = models.StringField()
@@ -118,37 +115,51 @@ def pc_minutes_choices(player):
 
 
 def work_vars(answers, field_prefix='q'):
-    """Table and questions for project/ProjectWork.html, with answers filled in."""
+    """Table, steps and questions for project/ProjectWork.html, with answers filled in."""
+    flagged = data.parse_flags(answers[0])
     items = []
     for it, a in zip(data.ITEMS, answers):
-        items.append(dict(n=it['n'], skill=it['skill'], text=it['text'], kind=it['kind'],
+        items.append(dict(n=it['n'], step=it['step'], text=it['text'], kind=it['kind'],
                           field=f'{field_prefix}{it["n"]}', value=a or '',
                           options=[dict(i=i, text=o, checked=str(i) == str(a))
                                    for i, o in enumerate(it.get('options', []))]))
-    return dict(rows=data.ROWS, columns=data.COLUMNS, items=items)
+    steps = []
+    for s, st in enumerate(data.STEPS):
+        icon, label, cls = badges.BADGES[st['key']]
+        steps.append(dict(i=s, num=s + 1, title=st['title'], intro=st['intro'], badge_icon=icon,
+                          badge_label=label, badge_cls=cls, n_items=len(st['items']), last=s == len(data.STEPS) - 1,
+                          questions=[x for x in items if x['step'] == s]))
+    rows = [dict(r, flagged=r['idx'] in flagged) for r in data.ROWS]
+    return dict(rows=rows, columns=data.COLUMNS, steps=steps, flag_field=f'{field_prefix}1',
+                flag_value=answers[0] or '', n_items=data.N_ITEMS)
+
+
+def record_answers(player, answers):
+    pv = player.participant.vars
+    pv['proj_answers'] = answers
+    pv['project_steps_done'] = data.steps_done(answers)
 
 
 # ---------- PAGES ----------
 class ProfileSetup(Page):
     form_model = 'player'
-    form_fields = ['nickname', 'location', 'prolific_since', 'hobby']
+    form_fields = ['nickname', 'hobby']
 
     @staticmethod
     def before_next_page(player, timeout_happened):
         if walkthrough.is_on(player):   # example profile instead of placeholder answers
             player.nickname, player.hobby = 'Sunny', 'Hiking and baking'
-            player.location, player.prolific_since = 'Ohio', 2021
         pv = player.participant.vars
         pv['nickname'] = player.field_maybe_none('nickname') or 'Candidate'
-        pv['location'] = player.field_maybe_none('location') or ''
-        pv['prolific_since'] = player.field_maybe_none('prolific_since')
+        pv['prolific_since'] = player.prolific_since
         pv['hobby'] = player.field_maybe_none('hobby') or ''
 
 
 class ProjectIntro(Page):
     @staticmethod
     def vars_for_template(player):
-        return dict(minutes=minutes_text(project_seconds(player)), k=signal_k(player), n=data.N_ITEMS)
+        return dict(minutes=minutes_text(project_seconds(player)), k=signal_k(player), n=data.N_ITEMS,
+                    steps=work_vars([None] * data.N_ITEMS)['steps'])
 
 
 class ProjectComprehension(Page):
@@ -157,7 +168,8 @@ class ProjectComprehension(Page):
 
     @staticmethod
     def vars_for_template(player):
-        return dict(minutes=minutes_text(project_seconds(player)), k=signal_k(player), n=data.N_ITEMS)
+        return dict(minutes=minutes_text(project_seconds(player)), k=signal_k(player), n=data.N_ITEMS,
+                    steps=work_vars([None] * data.N_ITEMS)['steps'])
 
     @staticmethod
     def error_message(player, values):
@@ -188,8 +200,10 @@ class ProjectTask(Page):
     def before_next_page(player, timeout_happened):
         answers = [player.field_maybe_none(f) for f in Q_FIELDS]
         player.project_score = data.score(answers)
+        player.project_answered = data.n_answered(answers)
+        player.project_steps_done = ','.join(data.steps_done(answers))
         player.project_timed_out = bool(timeout_happened)
-        player.participant.vars['proj_answers'] = answers
+        record_answers(player, answers)
         player.participant.vars['project_score'] = player.project_score
 
 
@@ -201,7 +215,7 @@ class ProjectBeliefs(Page):
     @staticmethod
     def vars_for_template(player):
         return dict(f_correct='proj_belief_correct', f_pct='proj_belief_pct', task='project',
-                    reader=False, optimization=False)
+                    reader=False, optimization=False, n_q=data.N_ITEMS, q_range=list(range(data.N_ITEMS + 1)))
 
 
 class AttentionCheck2(Page):

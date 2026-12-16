@@ -5,9 +5,11 @@
 <h2 style="margin: 0px 0px 16px; font-size: 24px; color: rgb(31, 59, 115); text-align: center;"><strong>Your Choice</strong></h2>
 <p>Thank you for recording your video.</p>
 <p>You now have a choice. You can <strong>send your video</strong> to the recruiter, or you can instead <strong>spend {{ minutes }} more minutes improving your project</strong>. Your earlier answers will be filled in, and you can complete or change them.</p>
+<p class="pc-status">So far, you answered <strong>{{ n_answered }} of {{ n_items }}</strong> questions. Your badges:
+  {{ for b in project_badges }}{{ if b.earned }}<span class="badge-chip {{ b.cls }}">{{ b.icon }} {{ b.label }}</span>{{ else }}<span class="pcv-badge-off">{{ b.icon }} {{ b.label }} (not yet earned)</span>{{ endif }} {{ endfor }}</p>
 <ul>
-  <li>If you send your video, the recruiter sees your CV, your project score and your video.</li>
-  <li>If you work more on your project, your video will <strong>not</strong> be sent. The recruiter sees your CV and your project score, based on your improved answers.</li>
+  <li>If you send your video, the recruiter sees your CV (with your badges and project score) and your video.</li>
+  <li>If you work more on your project, your video will <strong>not</strong> be sent. The recruiter sees your CV, with the badges and project score based on your improved answers.</li>
 </ul>
 <p>As before, the recruiter sees your score on {{ signal_k }} randomly chosen questions, and you will not see your score.</p>
 <details style="margin-bottom:16px;"><summary style="cursor:pointer; color:#1e40af;">View your CV</summary>{{ include "stage2/ProjectCV.html" }}</details>

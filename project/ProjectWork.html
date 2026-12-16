@@ -2,27 +2,59 @@
 {{ block title }}{{ endblock }}
 {{ block content }}
 <div id="fixedTimer">Time Remaining: <span id="timerValue">{{ time_text }}</span></div>
-<h3 style="margin: 0px 0px 12px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>{{ heading }}</strong></h3>
-{{ if extra }}<p style="text-align:center;">Your earlier answers are filled in. You can complete or change any of them.</p>{{ endif }}
+<h3 style="margin: 0px 0px 6px; font-size: 20px; color: rgb(31, 59, 115); text-align: center;"><strong>{{ heading }}</strong></h3>
+<p style="text-align:center; margin:0 0 14px; color:#444;">
+{{ if extra }}Your earlier answers are filled in. You can complete or change any of them.{{ else }}Work through the three steps. You can go back and forth between them at any time.{{ endif }}
+<br><span style="font-size:14px;">No calculator, please. All numbers are small enough to work out in your head or on paper.</span></p>
 
-<div class="proj-wrap">
-  <div class="proj-table-col">
-    <div class="proj-caption">Riverside Bakery: orders from one week</div>
-    <table class="proj-table">
-      <thead><tr>{{ for c in columns }}<th>{{ c }}</th>{{ endfor }}</tr></thead>
-      <tbody>{{ for r in rows }}<tr><td>{{ r.order }}</td><td>{{ r.day }}</td><td>{{ r.item }}</td><td>{{ r.qty }}</td><td>{{ r.price }}</td><td>{{ r.total }}</td></tr>{{ endfor }}</tbody>
+<div class="pw-tabs">
+  {{ for st in steps }}
+  <button type="button" class="pw-tab" data-step="{{ st.i }}">
+    <span class="pw-tab-n">{{ st.num }}</span>
+    <span class="badge-chip {{ st.badge_cls }}">{{ st.badge_icon }} {{ st.badge_label }}</span>
+    <span class="pw-tab-prog" data-prog="{{ st.i }}">0/{{ st.n_items }}</span>
+  </button>
+  {{ endfor }}
+</div>
+
+<div class="pw-wrap">
+  <div class="pw-table-col">
+    <div class="pw-caption">Riverside Bakery: order log for one week</div>
+    <table class="pw-table">
+      <thead><tr><th title="Tick rows for question 1">Tick</th>{{ for c in columns }}<th>{{ c }}</th>{{ endfor }}</tr></thead>
+      <tbody>{{ for r in rows }}<tr class="{{ if r.flagged }}flagged{{ endif }}">
+        <td class="pw-flag"><input type="checkbox" class="pw-flag-box" value="{{ r.idx }}"{{ if r.flagged }} checked{{ endif }}></td>
+        <td>{{ r.order }}</td><td>{{ r.day }}</td><td>{{ r.item }}</td><td>{{ r.qty }}</td><td>{{ r.price }}</td><td>{{ r.total }}</td>
+      </tr>{{ endfor }}</tbody>
     </table>
+    <div class="pw-legend">Prices: Cookie $1 · Muffin $2 · Croissant $3 · Sandwich $5</div>
   </div>
-  <div class="proj-q-col">
-    {{ for it in items }}
-    <div class="proj-q">
-      <div class="proj-q-head"><span class="proj-q-n">{{ it.n }}</span><span class="proj-q-skill">{{ it.skill }}</span></div>
-      <div class="proj-q-text">{{ it.text|safe }}</div>
-      {{ if it.kind == 'mc' }}
-        {{ for o in it.options }}<label class="proj-opt"><input type="radio" name="{{ it.field }}" value="{{ o.i }}"{{ if o.checked }} checked{{ endif }}> {{ o.text }}</label>{{ endfor }}
-      {{ else }}
-        <input type="text" inputmode="decimal" autocomplete="off" name="{{ it.field }}" value="{{ it.value }}" class="proj-input">
-      {{ endif }}
+
+  <div class="pw-q-col">
+    {{ for st in steps }}
+    <div class="pw-step" data-step="{{ st.i }}">
+      <div class="pw-step-head">Step {{ st.num }} of 3: {{ st.title }}</div>
+      <p class="pw-step-intro">{{ st.intro|safe }}</p>
+      <p class="pw-step-badge">Answer all {{ st.n_items }} questions in this step to earn the
+        <span class="badge-chip {{ st.badge_cls }}">{{ st.badge_icon }} {{ st.badge_label }}</span> badge.</p>
+      {{ for it in st.questions }}
+      <div class="pw-q" data-item-step="{{ st.i }}" data-kind="{{ it.kind }}">
+        <div class="pw-q-text"><span class="pw-q-n">{{ it.n }}</span>{{ it.text|safe }}</div>
+        {{ if it.kind == 'mc' }}
+          {{ for o in it.options }}<label class="pw-opt"><input type="radio" name="{{ it.field }}" value="{{ o.i }}"{{ if o.checked }} checked{{ endif }}> {{ o.text }}</label>{{ endfor }}
+        {{ else }}{{ if it.kind == 'num' }}
+          <input type="text" inputmode="decimal" autocomplete="off" name="{{ it.field }}" value="{{ it.value }}" class="pw-input">
+        {{ else }}
+          <div class="pw-flag-summary">Rows ticked: <span id="flagSummary">none</span></div>
+          <input type="hidden" name="{{ flag_field }}" id="flagField" value="{{ flag_value }}">
+        {{ endif }}{{ endif }}
+      </div>
+      {{ endfor }}
+      <div class="pw-step-nav">
+        {{ if st.i }}<button type="button" class="pw-nav-btn" data-go="{{ st.i }}" data-dir="-1">&larr; Previous step</button>{{ else }}<span></span>{{ endif }}
+        {{ if st.last }}<button id="NextButton" type="submit" class="pw-submit">Submit project &rarr;</button>
+        {{ else }}<button type="button" class="pw-nav-btn pw-next" data-go="{{ st.i }}" data-dir="1">Next step &rarr;</button>{{ endif }}
+      </div>
     </div>
     {{ endfor }}
   </div>
@@ -30,22 +62,96 @@
 
 <input type="hidden" name="{{ ac_prefix }}_focus_lost" data-ac="focus_lost" value="0">
 <input type="hidden" name="{{ ac_prefix }}_copy_paste" data-ac="copy_paste" value="0">
-<div class="nav-row"><button id="NextButton" type="submit">&rarr;</button></div>
+{{ include "global/BadgeStyles.html" }}
 <style>
-  .proj-wrap { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px; align-items:start; }
-  .proj-table-col { position:sticky; top:12px; }
-  .proj-caption { font-weight:700; margin-bottom:6px; color:#1f3b73; }
-  .proj-table { border-collapse:collapse; width:100%; font-size:14px; }
-  .proj-table th, .proj-table td { border:1px solid #d9dde6; padding:3px 7px; text-align:left; }
-  .proj-table th { background:#f1f4fa; }
-  .proj-table tbody tr:nth-child(even) { background:#fafbfd; }
-  .proj-q { border:1px solid #e3e6ee; border-radius:8px; padding:10px 12px; margin-bottom:10px; }
-  .proj-q-head { display:flex; gap:8px; align-items:center; margin-bottom:4px; }
-  .proj-q-n { background:#1e40af; color:#fff; border-radius:999px; width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; }
-  .proj-q-skill { font-size:12px; color:#555; text-transform:uppercase; letter-spacing:0.3px; }
-  .proj-q-text { margin-bottom:6px; }
-  .proj-input { width:140px; font-size:16px; padding:5px 8px; }
-  .proj-opt { display:block; margin:3px 0; cursor:pointer; }
-  @media (max-width: 800px) { .proj-wrap { grid-template-columns:minmax(0,1fr); } .proj-table-col { position:static; } }
+  .pw-tabs { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:0 0 16px; }
+  .pw-tab { display:flex; align-items:center; gap:8px; border:2px solid #e3e6ee; background:#fff; border-radius:10px; padding:6px 12px; cursor:pointer; font:inherit; }
+  .pw-tab.active { border-color:#1e40af; background:#f5f8ff; }
+  .pw-tab-n { font-weight:700; color:#1f3b73; }
+  .pw-tab-prog { font-size:13px; color:#666; }
+  .pw-tab-prog.done { color:#15803d; font-weight:700; }
+  .pw-wrap { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:24px; align-items:start; }
+  .pw-table-col { position:sticky; top:12px; }
+  .pw-caption { font-weight:700; margin-bottom:6px; color:#1f3b73; }
+  .pw-table { border-collapse:collapse; width:100%; font-size:14px; }
+  .pw-table th, .pw-table td { border:1px solid #d9dde6; padding:3px 7px; text-align:left; }
+  .pw-table th { background:#f1f4fa; }
+  .pw-table tbody tr:nth-child(even) { background:#fafbfd; }
+  .pw-table tbody tr.flagged, .pw-table tbody tr.flagged:nth-child(even) { background:#ffe9e6; }
+  .pw-flag { text-align:center !important; width:36px; }
+  .pw-flag-box { cursor:pointer; width:16px; height:16px; }
+  .pw-legend { font-size:13px; color:#555; margin-top:6px; }
+  .pw-step { display:none; }
+  .pw-step.active { display:block; }
+  .pw-step-head { font-size:18px; font-weight:700; color:#1f3b73; margin-bottom:4px; }
+  .pw-step-intro { margin:0 0 6px; }
+  .pw-step-badge { font-size:14px; color:#444; margin:0 0 12px; }
+  .pw-q { border:1px solid #e3e6ee; border-radius:8px; padding:10px 12px; margin-bottom:10px; }
+  .pw-q-text { margin-bottom:6px; }
+  .pw-q-n { background:#1e40af; color:#fff; border-radius:999px; width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; margin-right:8px; }
+  .pw-input { width:140px; font-size:16px; padding:5px 8px; }
+  .pw-opt { display:block; margin:3px 0; cursor:pointer; }
+  .pw-flag-summary { font-size:14px; color:#444; }
+  .pw-step-nav { display:flex; justify-content:space-between; align-items:center; margin-top:14px; }
+  .pw-nav-btn { border:1px solid #1e40af; color:#1e40af; background:#fff; border-radius:8px; padding:8px 14px; cursor:pointer; font:inherit; }
+  .pw-next, .pw-submit { background:#1e40af; color:#fff; border:none; border-radius:8px; padding:9px 16px; cursor:pointer; font:inherit; }
+  @media (max-width: 800px) { .pw-wrap { grid-template-columns:minmax(0,1fr); } .pw-table-col { position:static; } }
 </style>
+{{ endblock }}
+
+{{ block scripts }}
+<script>
+(function () {
+  var tabs = document.querySelectorAll('.pw-tab'), panels = document.querySelectorAll('.pw-step');
+  function show(i) {
+    tabs.forEach(function (t) { t.classList.toggle('active', +t.dataset.step === i); });
+    panels.forEach(function (p) { p.classList.toggle('active', +p.dataset.step === i); });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  tabs.forEach(function (t) { t.addEventListener('click', function () { show(+t.dataset.step); }); });
+  document.querySelectorAll('.pw-nav-btn').forEach(function (b) {
+    b.addEventListener('click', function () { show(+b.dataset.go + (+b.dataset.dir)); });
+  });
+
+  // question 1: ticked rows -> hidden field
+  var flagField = document.getElementById('flagField'), flagSummary = document.getElementById('flagSummary');
+  function syncFlags() {
+    var on = [], orders = [];
+    document.querySelectorAll('.pw-flag-box').forEach(function (b) {
+      b.closest('tr').classList.toggle('flagged', b.checked);
+      if (b.checked) { on.push(b.value); orders.push(b.closest('tr').children[1].textContent); }
+    });
+    if (flagField) flagField.value = on.join(',');
+    if (flagSummary) flagSummary.textContent = orders.length ? 'orders ' + orders.join(', ') : 'none';
+    progress();
+  }
+
+  // answered questions per step (for the tabs)
+  function answered(q) {
+    var k = q.dataset.kind;
+    if (k === 'mc') return !!q.querySelector('input:checked');
+    if (k === 'flags') return !!(flagField && flagField.value);
+    var v = q.querySelector('input').value.replace(/[$%,\s]/g, '');
+    return v !== '' && !isNaN(+v);
+  }
+  function progress() {
+    document.querySelectorAll('[data-prog]').forEach(function (el) {
+      var qs = document.querySelectorAll('.pw-q[data-item-step="' + el.dataset.prog + '"]'), n = 0;
+      qs.forEach(function (q) { if (answered(q)) n++; });
+      el.textContent = (n === qs.length ? '✓ ' : '') + n + '/' + qs.length;
+      el.classList.toggle('done', n === qs.length);
+    });
+  }
+  document.querySelectorAll('.pw-flag-box').forEach(function (b) { b.addEventListener('change', syncFlags); });
+  document.querySelectorAll('.pw-q-col input').forEach(function (i) {
+    i.addEventListener('input', progress); i.addEventListener('change', progress);
+  });
+  // Enter in a text box should not submit the whole project
+  document.querySelectorAll('.pw-input').forEach(function (i) {
+    i.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+  });
+  syncFlags();
+  show(0);
+})();
+</script>
 {{ endblock }}

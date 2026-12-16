@@ -35,15 +35,12 @@
     {{ if reader }}
     Out of the 10 readers who will evaluate your response on the&nbsp;<strong>{{ task }}</strong>&nbsp;task,  how many do you think will correctly identify the article’s main finding based on what you wrote?
     {{ else }}
-    Out of the 10 questions on the <strong>{{ task }}</strong> task, how many questions do you think you answered correctly?
+    Out of the {{ n_q }} questions on the <strong>{{ task }}</strong> task, how many questions do you think you answered correctly?
     {{ endif }}
   </div>
   <select name="{{ f_correct }}" class="q-select" required>
     <option value=""></option>
-    <option value="0">0</option><option value="1">1</option><option value="2">2</option>
-    <option value="3">3</option><option value="4">4</option><option value="5">5</option>
-    <option value="6">6</option><option value="7">7</option><option value="8">8</option>
-    <option value="9">9</option><option value="10">10</option>
+    {{ for v in q_range }}<option value="{{ v }}">{{ v }}</option>{{ endfor }}
   </select>
   {{ formfield_errors f_correct }}
 </div>

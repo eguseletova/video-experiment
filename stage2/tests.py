@@ -46,18 +46,20 @@ class PlayerBot(Bot):
         expect(C.PROMPT_SETS['project']['a'], 'in', self.html)
         yield VideoA, dict(video_a_recorded=True, video_a_seconds=31.5, video_a_takes=1)
         work = self.participant.id_in_session % 2 == 1   # odd participants work more
+        expect('answered <strong>6 of 12</strong>', 'in', self.html)
         yield ProjectChoice, dict(send_choice='task' if work else 'video')
         rows = {f'vt_mpl_{i}': ('video' if i <= 3 else 'task') for i in range(1, 10)}
         yield VideoTaskMPL, rows
         if self.player.vt_mpl_selected:
             yield Submission(VideoTaskMPLResult, check_html=False)
         if self.player.final_choice == 'task':
-            # complete all 10 answers correctly in the extra time
-            full = {'f_q1': '3', 'f_q2': '21', 'f_q3': '1016', 'f_q4': '5', 'f_q5': '31', 'f_q6': '219',
-                    'f_q7': '45', 'f_q8': '5.6', 'f_q9': '0', 'f_q10': '1'}
+            # complete all 12 answers correctly in the extra time
+            full = {'f_q1': '6,12,17', 'f_q2': '$30', 'f_q3': '1008', 'f_q4': '2', 'f_q5': '25', 'f_q6': '248',
+                    'f_q7': '55%', 'f_q8': '5.2', 'f_q9': '0', 'f_q10': '1', 'f_q11': '1', 'f_q12': '0'}
             expect('Your earlier answers are filled in', 'in', self.html)
             yield ProjectMore, {**full, 'extra_focus_lost': 0, 'extra_copy_paste': 0}
-            expect(self.player.project_score_final, 10)
+            expect(self.player.project_score_final, 12)
+            expect(self.player.project_steps_final, 'p_analysis,p_stats,p_comm')
             expect(self.player.signal_score, 3)
         else:
             expect(self.player.project_score_final, self.player.project_score_start)

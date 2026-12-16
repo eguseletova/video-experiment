@@ -395,7 +395,7 @@ class QuantBeliefs(BeliefsPage):
     @staticmethod
     def vars_for_template(player: Player):
         return dict(
-            f_correct='quant_belief_score',
+            f_correct='quant_belief_score', n_q=10, q_range=list(range(11)),
             f_pct='quant_belief_pct',
             task='Quantitative Analysis',
             reader=False,
@@ -437,7 +437,7 @@ class ErrorBeliefs(BeliefsPage):
     @staticmethod
     def vars_for_template(player: Player):
         return dict(
-            f_correct='error_belief_correct',
+            f_correct='error_belief_correct', n_q=10, q_range=list(range(11)),
             f_pct='error_belief_pct',
             task='Error Detection',
             reader=False,
@@ -463,7 +463,7 @@ class CommBeliefs(BeliefsPage):
     @staticmethod
     def vars_for_template(player: Player):
         return dict(
-            f_correct='comm_belief_correct',
+            f_correct='comm_belief_correct', n_q=10, q_range=list(range(11)),
             f_pct='comm_belief_pct',
             task='Research Communication',
             reader=True,

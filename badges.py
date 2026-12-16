@@ -6,6 +6,10 @@ BADGES = {
     'comm': ('✍️', 'Communication Skill', 'b-green'),
     'error': ('🔍', 'Accuracy Skill', 'b-orange'),
     'extra': ('⭐', 'Math Skill II', 'b-gold'),
+    # project design: one badge per completed project step
+    'p_analysis': ('🔍', 'Data Analysis', 'b-orange'),
+    'p_stats': ('🧮', 'Statistics', 'b-blue'),
+    'p_comm': ('✍️', 'Communication', 'b-green'),
 }
 
 

@@ -239,7 +239,10 @@ class Player(BasePlayer):
     f_q5 = models.StringField(blank=True); f_q6 = models.StringField(blank=True)
     f_q7 = models.StringField(blank=True); f_q8 = models.StringField(blank=True)
     f_q9 = models.StringField(blank=True); f_q10 = models.StringField(blank=True)
+    f_q11 = models.StringField(blank=True); f_q12 = models.StringField(blank=True)
     project_score_start = models.IntegerField(blank=True)
+    project_answered_final = models.IntegerField(blank=True)
+    project_steps_final = models.StringField(blank=True)  # badges earned, e.g. "p_analysis,p_stats"
     project_score_final = models.IntegerField(blank=True)
     signal_items = models.StringField(blank=True)
     signal_score = models.IntegerField(blank=True)
@@ -315,7 +318,7 @@ def task_words(player):
         return dict(task_short=f'Spend {m} more minutes on the project',
                     task_long=f'spend {m} more minutes improving your project',
                     task_done=f'spend {m} more minutes on your project',
-                    task_cv='the recruiter sees your CV and your project score only')
+                    task_cv='the recruiter sees your CV (badges and project score) only')
     return dict(task_short='Do the math task', task_long='complete the math task',
                 task_done='complete another math task',
                 task_cv='the recruiter sees your CV only, with the extra badge')
@@ -342,6 +345,13 @@ def badge_list(player, extra=False, new=False):
             for k in keys]
 
 
+def project_badges(player):
+    """The project-step badges for the CV: earned ones in colour, the others greyed out."""
+    done = player.participant.vars.get('project_steps_done') or []
+    return [dict(icon=C.BADGES[st['key']][0], label=C.BADGES[st['key']][1], cls=C.BADGES[st['key']][2],
+                 earned=st['key'] in done) for st in pdata.STEPS]
+
+
 def profile_vars(player, extra=None, new=False):
     """extra: show the second-math-task badge (default: if the participant did it)."""
     pv = player.participant.vars
@@ -355,7 +365,10 @@ def profile_vars(player, extra=None, new=False):
         project_cv=is_project(player),
         nickname=pv.get('nickname', 'Candidate'),
         initials=(''.join(ch for ch in (pv.get('nickname') or 'C') if ch.isalnum())[:2] or 'C').upper(),
-        location=pv.get('location', ''),
+        location='United States',
+        project_badges=project_badges(player),
+        n_answered=pdata.n_answered(pv.get('proj_answers') or [None] * pdata.N_ITEMS),
+        n_items=pdata.N_ITEMS,
         prolific_since=pv.get('prolific_since') or '',
         hobby=pv.get('hobby', ''),
         signal_k=player.session.config.get('signal_items', 3),
@@ -587,9 +600,10 @@ class SendChoice(Page):
 def send_choice_choices(player):
     if is_project(player):
         w = task_words(player)
-        return [['video', 'Send my video. The recruiter will see my CV, my project score and my video.'],
+        return [['video', 'Send my video. The recruiter will see my CV (with my badges and project score) '
+                          'and my video.'],
                 ['task', f'{w["task_short"]} instead. My video will not be sent; the recruiter will see my CV '
-                         'and my (possibly improved) project score.']]
+                         'with my (possibly improved) badges and project score.']]
     return [['video', 'Send my video. The recruiter will evaluate me based on my CV and my video.'],
             ['task', 'Complete another math task instead. My video will not be sent, and the recruiter '
                      'will evaluate me based on my CV only (with the extra badge).']]
@@ -626,6 +640,10 @@ def finalize_project(player):
     player.project_score_final = pdata.score(answers)
     player.signal_items = ','.join(map(str, items))
     player.signal_score = sum(pdata.is_correct(pdata.ITEMS[i - 1], answers[i - 1]) for i in items)
+    player.project_answered_final = pdata.n_answered(answers)
+    player.project_steps_final = ','.join(pdata.steps_done(answers))
+    pv['project_steps_done'] = pdata.steps_done(answers)
+    pv['proj_answers_final'] = answers
 
 
 class ProjectMore(Page):
