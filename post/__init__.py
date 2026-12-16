@@ -172,7 +172,7 @@ class Player(BasePlayer):
         locals()[f'lsas_fear_{_i}'] = _f(f'{_txt} — fear or anxiety', C.LSAS_FEAR_SCALE)
         locals()[f'lsas_avoid_{_i}'] = _f(f'{_txt} — avoidance', C.LSAS_AVOID_SCALE)
     # attention check embedded in LSAS page 2 (instructed row: 'Moderate' + 'Often').
-    # Recorded only; it does not screen the participant out.
+    # Failing it screens the participant out (AttentionFailed page, like the earlier checks).
     lsas_attn_fear = _f('Attention check — fear or anxiety', C.LSAS_FEAR_SCALE)
     lsas_attn_avoid = _f('Attention check — avoidance', C.LSAS_AVOID_SCALE)
     attention_check_3_passed = models.BooleanField()
@@ -310,6 +310,17 @@ class LSAS2(LSASPage):
             return
         player.attention_check_3_passed = (
             (player.lsas_attn_fear, player.lsas_attn_avoid) == C.LSAS_ATTN_ANSWER)
+        if not player.attention_check_3_passed:
+            player.participant.attention_fails += 1
+
+
+class AttentionFailed(Page):
+    template_name = 'global/AttentionFailed.html'
+    screen_out = True
+
+    @staticmethod
+    def is_displayed(player):
+        return player.participant.attention_fails >= player.session.config['attention_fails_to_exclude']
 
 
 class LSAS3(LSASPage):
@@ -417,6 +428,6 @@ class Redirect(Page):
         return dict(completion_url=player.session.config['completion_url'])
 
 
-page_sequence = [Demographics, LSAS1, LSAS2, LSAS3, Neuroticism, Rosenberg, GAD7, Exit, Redirect]
+page_sequence = [Demographics, LSAS1, LSAS2, AttentionFailed, LSAS3, Neuroticism, Rosenberg, GAD7, Exit, Redirect]
 
 walkthrough.apply(page_sequence)
